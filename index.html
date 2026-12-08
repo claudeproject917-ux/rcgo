@@ -1457,6 +1457,27 @@ if(window.top===window&&location.protocol==='https:'){(function(){
  b.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;b.classList.remove('on');if(r.outcome==='accepted'&&typeof toast==='function')toast('RCGO is installed. Open it from your desktop or Start menu.')};
  addEventListener('appinstalled',()=>b.classList.remove('on'));
 })()}
+
+/* ---------------- full-page Google sign-in (redirect) ---------------- */
+const _gdR=googleDialog;googleDialog=function(){const cid=gcid();if(!(LOCAL&&cid&&location.protocol!=='file:'))return _gdR();
+ const st=crypto.getRandomValues(new Uint32Array(4)).join('-'),nonce=crypto.getRandomValues(new Uint32Array(4)).join('');
+ sessionStorage.setItem('rcgo.gst',st);sessionStorage.setItem('rcgo.gnonce',nonce);
+ const ru=location.origin+location.pathname;
+ const u='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:cid,redirect_uri:ru,response_type:'id_token',scope:'openid email profile',nonce,state:st,prompt:'select_account'});
+ const v=document.createElement('div');v.className='gveil';v.innerHTML='<div class="gveilin"><svg width="34" height="34" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><b>Taking you to Google</b><span>Choose the account you want to use for RCGO</span><i></i></div>';
+ document.body.appendChild(v);requestAnimationFrame(()=>v.classList.add('on'));setTimeout(()=>location.assign(u),650)};
+(function(){const css=document.createElement('style');css.textContent=`.gveil{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(6,14,12,.72);backdrop-filter:blur(14px);opacity:0;transition:opacity .45s}.gveil.on{opacity:1}.gveilin{display:flex;flex-direction:column;align-items:center;gap:10px;color:#e8f0ec;text-align:center;transform:translateY(10px) scale(.97);transition:transform .5s cubic-bezier(.2,.8,.2,1)}.gveil.on .gveilin{transform:none}.gveilin b{font-size:18px}.gveilin span{color:#9fb3aa;font-size:13px}.gveilin i{width:160px;height:3px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,transparent,#4285F4,#34A853,transparent);background-size:200% 100%;animation:gvl 1s linear infinite}@keyframes gvl{from{background-position:200% 0}to{background-position:-200% 0}}`;document.head.appendChild(css)})();
+(function(){const h=new URLSearchParams(location.hash.slice(1));if(!h.has('id_token')&&!h.has('error'))return;
+ const st=sessionStorage.getItem('rcgo.gst'),nonce=sessionStorage.getItem('rcgo.gnonce');sessionStorage.removeItem('rcgo.gst');sessionStorage.removeItem('rcgo.gnonce');
+ history.replaceState(null,'',location.pathname+location.search);
+ const run=()=>{if(h.has('error')){toast(h.get('error')==='access_denied'?'Google sign-in was cancelled or this account is not approved yet':'Google sign-in did not finish. Please try again');return}
+  try{if(!st||h.get('state')!==st)throw 0;const b64=h.get('id_token').split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))));
+   if(p.nonce!==nonce||p.aud!==gcid()||p.exp*1000<Date.now())throw 0;
+   const em=p.email,n=p.name||em,name=/^dr/i.test(n)?n:'Dr. '+n;
+   const d=$('#dlg');d.className='gch';d.innerHTML=signHead('Signing you in','Google confirmed your account.',1)+'<div class="gb2"></div>'+signFoot();d.showModal();d.onclose=()=>{d.className=''};
+   signSuccess(d,name,em,()=>{const isNew=!me||me.email!==em;me={...(isNew?{langs:['ar-EG','en-US'],defLang:'ar-EG',spec:'Clinician',hospital:p.hd||''}:me),name,email:em};put('me',me).catch(()=>{});enter(isNew)})}
+  catch{toast('Google sign-in could not be confirmed. Please try again')}};
+ const wait=(n=0)=>{if(document.readyState==='complete'&&(typeof me!=='undefined')&&n>3)return run();setTimeout(()=>wait(n+1),200)};wait()})();
 }
 </script>
 </body>
