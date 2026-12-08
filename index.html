@@ -1436,6 +1436,22 @@ function signSuccess(d,name,em,done){gStep(1);const b=d.querySelector('.gb2,.gb,
 /* restyle the preview chooser with the same header */
 const _gd3=googleDialog;googleDialog=function(){const r=_gd3();const d=$('#dlg');const gh=d.querySelector('.gh');if(gh){gh.outerHTML=signHead('Choose an account','to continue to RCGO',0)}const ft=d.querySelector('.gfoot');if(ft&&!LOCAL){ft.querySelector('span')&&(ft.querySelector('span').innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" fill="none" stroke="currentColor" stroke-width="2"/></svg> Preview: the app on your PC opens Google’s own account list');}
  if(!(LOCAL&&gcid())){const oc=d.onclick;d.onclick=e=>{if(e.target.closest('[data-gcancel]')){closeDlg(d);return}oc&&oc(e)}}return r};
+
+/* ---------------- installable app ---------------- */
+if(window.top===window&&location.protocol==='https:'){(function(){
+ const h=document.head,mk=(t,a)=>{const e=document.createElement(t);Object.assign(e,a);h.appendChild(e)};
+ mk('link',{rel:'manifest',href:'manifest.webmanifest'});mk('meta',{name:'theme-color',content:'#0a4d3a'});
+ mk('link',{rel:'apple-touch-icon',href:'icon-192.png'});mk('link',{rel:'icon',href:'icon-192.png'});
+ mk('meta',{name:'apple-mobile-web-app-capable',content:'yes'});
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ const st=document.createElement('style');st.textContent=`#instbtn{position:fixed;right:20px;bottom:20px;z-index:90;display:none;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(135deg,#0d6b4f,#1d4f91);color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:instIn .5s cubic-bezier(.2,.8,.2,1) both;transition:transform .2s,box-shadow .2s}#instbtn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(0,0,0,.45)}#instbtn.on{display:inline-flex}@keyframes instIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}`;h.appendChild(st);
+ const b=document.createElement('button');b.id='instbtn';b.type='button';b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>Install RCGO app';
+ document.body.appendChild(b);let ev=null;
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!standalone())b.classList.add('on')});
+ b.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;b.classList.remove('on');if(r.outcome==='accepted'&&typeof toast==='function')toast('RCGO is installed. Open it from your desktop or Start menu.')};
+ addEventListener('appinstalled',()=>b.classList.remove('on'));
+})()}
 }
 </script>
 </body>

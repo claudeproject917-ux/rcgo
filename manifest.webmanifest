@@ -1,0 +1,14 @@
+{
+  "name": "RCGO",
+  "short_name": "RCGO",
+  "description": "Clinical scribe, coding, pre-authorisation and claims.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1512",
+  "theme_color": "#0a4d3a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
