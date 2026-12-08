@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://claudeproject917-ux.github.io/rcgo/sitemap.xml

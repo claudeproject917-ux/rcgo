@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download RCGO for Windows, Android, iPhone and Mac</title>
+<meta name="description" content="Download RCGO, the clinical scribe and claims app, for Windows, Android, iPhone, iPad and Mac, or use it in your browser.">
+<link rel="canonical" href="https://claudeproject917-ux.github.io/rcgo/download.html"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a4d3a"><link rel="stylesheet" href="page.css"></head><body>
+<header><a class="brand" href="./"><img src="icon-192.png" alt="">RCGO</a><nav><a href="./">Open in browser</a><a href="privacy.html">Privacy</a></nav></header>
+<section class="hero"><h1>Download RCGO</h1><p class="lead">Record consultations in any dialect, then get the transcript, health record, codes, pre-authorisation and claims. RCGO works on every device, and you can start in your browser right now.</p>
+<p><button class="btn" id="inst" style="display:none">Install RCGO on this device</button> <a class="btn ghost" href="./">Open RCGO in your browser</a></p></section>
+<section class="grid">
+<div class="card"><div class="ic">🪟</div><h3>Windows</h3><p>Install from Chrome or Edge now. Microsoft Store listing is on the way.</p><span class="soon">Microsoft Store: coming soon</span></div>
+<div class="card"><div class="ic">🤖</div><h3>Android</h3><p>Open RCGO in Chrome and tap “Install app”. Google Play listing is on the way.</p><span class="soon">Google Play: coming soon</span></div>
+<div class="card"><div class="ic">📱</div><h3>iPhone and iPad</h3><p>Open RCGO in Safari, tap Share, then “Add to Home Screen”. App Store listing is on the way.</p><span class="soon">App Store: coming soon</span></div>
+<div class="card"><div class="ic">💻</div><h3>Mac and Linux</h3><p>Open RCGO in Chrome or Edge and click the install icon in the address bar.</p><a class="btn ghost" href="./">Open RCGO</a></div>
+</section>
+<footer>RCGO prototype. Use test patients only until your organisation approves it for clinical use. <a href="privacy.html">Privacy policy</a></footer>
+<script>let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;inst.style.display='inline-flex'});inst.onclick=async()=>{if(ev){ev.prompt();await ev.userChoice;ev=null;inst.style.display='none'}};if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
