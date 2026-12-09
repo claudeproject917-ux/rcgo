@@ -681,6 +681,7 @@ dialog::backdrop{backdrop-filter:blur(6px)}
 .gbtn:hover::after{background-position:-60% 0}.gbtn:hover{transform:translateY(-1px);box-shadow:0 10px 24px -14px var(--teal)}
 .gbtn svg{transition:transform .4s var(--spring)}.gbtn:hover svg{transform:rotate(90deg)}
 #auth.out{animation:authOut .45s var(--ease) forwards}@keyframes authOut{to{opacity:0;transform:scale(1.03);filter:blur(5px)}}
+.pnote{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:rgba(14,116,144,.08);color:var(--ink);font-size:13px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -1657,7 +1658,7 @@ const _startMicS=startMic;startMic=async function(){
   srStart();$('#lhint').textContent='Listening in '+langBy(curLang).label+'. Every word appears as it is spoken.';paintLangs();
  }catch{toast('The microphone is not available');closeStage()}};
 async function saveBasic(dur,blob){steps(0);steps(3);const id='r'+Date.now().toString(36);
- const turns=lines.map((l,i)=>({n:i+1,role:roleOf(l),lang:langBy(l.lang).base||l.lang,dialect:langBy(l.lang).label,original:l.text,english:l.text,terms:[]}));
+ const turns=lines.map((l,i)=>({n:i+1,role:roleOf(l),lang:langBy(l.lang).base||l.lang,dialect:langBy(l.lang).label,original:l.text,english:l.text,terms:[],t1:l.at}));
  const E=[];const recd={id,date:nowStamp(),duration:Math.round(dur||0),place:'Consultation',summary:'Word-for-word transcript. Add an Anthropic key in Settings to translate it and build the health record automatically.',languages:[...new Set(lines.map(l=>langBy(l.lang).label))].map(label=>({label,share:1})),turns,record:{chief_complaint:E,symptoms:E,signs:E,history:{medical:E,surgical:E,family:E,drug:E,allergy:E},examination:E,investigations:E,treatment:E,follow_up:E},prompts:[],coding:null,audio:blob?'idb':null,status:'draft'};
  try{if(blob)await putAudio(id,blob);const p={...target};p.recs=[...(p.recs||[]),recd];await savePatient(p);steps(4);closeStage();lines=[];paintMe();go('history',{p:p.id,r:id});toast('Saved to '+p.name+'’s folder')}catch(e){procFail(e.message||'Could not save')}}
 /* language buttons work in the app build when browser speech is used; Doctor/Patient switch keeps listening */
@@ -1680,6 +1681,40 @@ const _processAI=process;process=async function(raw,opt={}){
   const langs=[...new Set(turns.map(t=>t.dialect).filter(Boolean))];
   const recd={id,date:nowStamp(),duration:Math.round(duration||0),place:'Consultation',summary:'Word-for-word transcript of the visit'+(langs.length?' ('+langs.join(', ')+')':'')+'.',languages:langs.map(label=>({label,share:1/langs.length})),turns,record:{chief_complaint:E,symptoms:E,signs:E,history:{medical:E,surgical:E,family:E,drug:E,allergy:E},examination:E,investigations:E,treatment:E,follow_up:E},prompts:[],coding:null,audio:blob?'idb':null,status:'draft'};
   try{steps(3);if(blob)await putAudio(id,blob);const p={...target};p.recs=[...(p.recs||[]),recd];await savePatient(p);steps(4);await wait(300);closeStage();lines=[];paintMe();go('history',{p:p.id,r:id});toast('Saved to '+p.name+'’s folder')}catch(err){procFail(err.message||'Could not save')}}};
+
+/* ================= playback of the real recorded voices ================= */
+function fixTimes(turns,dur){let prev=0,acc=0;const len=t=>t.ws.reduce((b,w)=>b+String(w.w).length+1,0);const C=turns.reduce((a,t)=>a+len(t),0)||1;
+ turns.forEach(t=>{const n=len(t);if(t.ws.length&&t.ws.every(w=>isFinite(w.s))){prev=t.ws.at(-1).e||t.ws.at(-1).s;acc+=n;return}
+  let s,e;if(isFinite(t.t1)&&t.t1>prev){e=dur?Math.min(t.t1,dur):t.t1;s=Math.max(prev,e-n*.075-.4)}else{s=dur*acc/C;e=dur*(acc+n)/C}
+  t.__est=1;acc+=n;let x=s;const span=Math.max(.2,e-s);t.ws.forEach(w=>{const d=span*(String(w.w).length+1)/(n||1);w.s=x;w.e=x+d;x+=d});prev=e})}
+const fixDur=a=>new Promise(res=>{let ok=false;const done=()=>{if(!ok){ok=true;res()}};setTimeout(done,3000);
+ const go2=()=>{if(isFinite(a.duration))return done();const g=()=>{a.removeEventListener('timeupdate',g);a.currentTime=0;done()};a.addEventListener('timeupdate',g);try{a.currentTime=1e101}catch{done()}};
+ if(a.readyState>=1)go2();else{a.addEventListener('loadedmetadata',go2,{once:true});a.addEventListener('error',done,{once:true})}});
+const pDur=()=>R&&R.audio&&isFinite(R.audio.duration)&&R.audio.duration>0?R.audio.duration:(R?.dur||R?.rc?.duration||1);
+function pPaint(){if(!R||R.mode!=='audio')return;const f=Math.min(1,R.audio.currentTime/pDur());const tf=$('#tfill'),tk2=$('#tknob');if(tf)tf.style.width=f*100+'%';if(tk2)tk2.style.left=f*100+'%';const c=$('#tcur');if(c)c.textContent=mmss(R.audio.currentTime);$('#track')?.setAttribute('aria-valuenow',Math.round(f*100))}
+function pNote(msg){document.querySelector('.pnote')?.remove();const pl=document.querySelector('.player');if(!pl||!msg)return;const d=document.createElement('div');d.className='pnote';d.textContent=msg;pl.insertAdjacentElement('afterend',d)}
+const _openRecP=openRec;openRec=async function(pid,rid){await _openRecP(pid,rid);if(!R||R.rc.id!==rid)return;const rc=R.rc;
+ if(LOCAL&&rc.audio==='idb'){const b=await getAudio(rc.id);if(!R||R.rc.id!==rid)return;
+  if(!b||!b.size||b.size<800){try{R.audio?.pause()}catch{}R.audio=null;R.mode=tts?'claude':'voice';$('#tcur')&&($('#tcur').textContent='Turn 1');$('#tend')&&($('#tend').textContent='of '+R.turns.length);pNote('The sound of this visit was not saved, so RCGO reads the transcript aloud. New recordings keep the real voices.');return}}
+ else if(LOCAL&&!R.audio){pNote('This visit was saved before RCGO kept the sound, so the transcript is read aloud. Visits you record from now on play back the real doctor and patient voices.');return}
+ if(R.mode!=='audio'||!R.audio)return;const a=R.audio;a.muted=false;a.volume=1;a.preload='auto';
+ fixTimes(R.turns,+rc.duration||0);a.addEventListener('timeupdate',pPaint);
+ await fixDur(a);if(!R||R.audio!==a)return;R.dur=isFinite(a.duration)&&a.duration>0?a.duration:(+rc.duration||0);
+ if(R.dur&&Math.abs(R.dur-(+rc.duration||0))>1.5){R.turns.forEach(t=>{if(t.__est)t.ws.forEach(w=>{w.s=NaN})});fixTimes(R.turns,R.dur)}
+ const te=$('#tend');if(te)te.textContent=mmss(R.dur)};
+const _markP=mark;mark=function(ti,k){_markP(ti,k);pPaint()};
+seekFrac=function(f){if(!R)return;if(R.mode==='audio'){R.audio.currentTime=Math.max(0,Math.min(.999,f))*pDur();pPaint();loopA();return}seekWord(Math.min(R.turns.length-1,Math.floor(f*R.turns.length)),0)};
+const _toggleP=togglePlay;togglePlay=function(){if(!R)return;if(R.mode!=='audio'||R.playing)return _toggleP();const a=R.audio;a.muted=false;a.volume=1;a.playbackRate=R.rate;
+ if(a.ended||a.currentTime>=pDur()-.05)a.currentTime=0;
+ const ok=()=>{R.playing=true;paintBtn();loopA()};
+ a.play().then(ok).catch(()=>{try{a.load()}catch{}a.play().then(ok).catch(()=>{R.playing=false;paintBtn();toast(a.error?'This recording could not be opened. The transcript can still be read aloud.':'The sound could not start. Check that your speakers are on and this window is not muted, then press play again.')})})};
+/* never lose the sound: if the server transcription fails, keep the live words and the recording */
+const _scribeP=scribe;scribe=async function(blob,dur){const of=procFail;let failed=null;procFail=m=>{failed=m};
+ try{await _scribeP(blob,dur)}finally{procFail=of}
+ if(failed===null)return;
+ if(!lines.length&&RT.lines&&RT.lines.length)lines=RT.lines.map(l=>({text:l.text,lang:l.lang||curLang,at:l.at,end:l.at,role:roleAt(l.at||0)}));
+ if(RT.part&&RT.part.trim())lines.push({text:RT.part.trim(),lang:curLang,at:dur,end:dur,role:RT.role});
+ if(lines.length&&blob)return saveBasic(dur,blob);procFail(failed)};
 }
 </script>
 </body>
