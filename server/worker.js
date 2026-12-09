@@ -1,6 +1,6 @@
 // RCGO server (Cloudflare Worker).
 // Keeps the ElevenLabs and Anthropic keys secret, and only serves doctors who signed in with Google.
-// Secrets to set in Cloudflare (Settings > Variables and Secrets): ELEVENLABS_KEY, ANTHROPIC_KEY, SESSION_SECRET
+// Secrets to set in Cloudflare (Settings > Variables and Secrets): ELEVENLABS_KEY, ANTHROPIC_KEY (SESSION_SECRET optional)
 // Optional plain variable: ALLOWED_EMAILS (comma-separated). Empty means any Google account.
 
 const GOOGLE_CLIENT_ID = '924668638228-s15jn53pu9onq5chsjqpfb4jpinnek49.apps.googleusercontent.com';
@@ -24,12 +24,12 @@ async function hmac(secret, text) {
 }
 async function makeSession(env, email) {
   const body = b64u(new TextEncoder().encode(JSON.stringify({ email, exp: Date.now() + SESSION_HOURS * 3600e3 })));
-  return body + '.' + (await hmac(env.SESSION_SECRET, body));
+  return body + '.' + (await hmac((env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''))), body));
 }
 async function readSession(env, req) {
   const tok = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   const [body, sig] = tok.split('.');
-  if (!body || !sig || sig !== (await hmac(env.SESSION_SECRET, body))) return null;
+  if (!body || !sig || sig !== (await hmac((env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''))), body))) return null;
   const data = JSON.parse(atob(body.replace(/-/g, '+').replace(/_/g, '/')));
   return data.exp > Date.now() ? data : null;
 }
