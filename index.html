@@ -771,6 +771,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LOCAL=location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||window.top===window;
 const SEED=JSON.parse($('#seed').textContent);
+const HIFI={channelCount:1,sampleRate:48000,echoCancellation:false,noiseSuppression:false,autoGainControl:false};function mkRec(st){const ty=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));try{return new MediaRecorder(st,{...(ty?{mimeType:ty}:{}),audioBitsPerSecond:128000})}catch{return new MediaRecorder(st)}}
 const API_DEFAULT='https://rcgo-api.claudeproject917.workers.dev';const API=()=>(localStorage.getItem('rcgo.api')||API_DEFAULT).replace(/\/$/,'');
 const sess=()=>{try{const v=JSON.parse(localStorage.getItem('rcgo.sess')||'null');return v&&v.exp>Date.now()?v.t:''}catch{return ''}};
 const srv=()=>!!(LOCAL&&API()&&sess());
@@ -1010,8 +1011,8 @@ async function finish(){if(!rec&&!lines.length){closeStage();return}const dur=(D
 /* clinic build: microphone + ElevenLabs Scribe v2 (automatic language, code-switching, word timestamps) */
 async function startMic(){
  if(!srv()&&(!ls.get('rcgo.k11')||!ls.get('rcgo.kan'))){closeStage();keysDialog();return}
- try{const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
-  chunks=[];mediaRec=new MediaRecorder(st);mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:HIFI});
+  chunks=[];mediaRec=mkRec(st);mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   mediaRec.onstop=()=>{st.getTracks().forEach(t=>t.stop());scribe(new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'}),(Date.now()-t0)/1000)};
   mediaRec.start(1000);rec=true;t0=Date.now();clearInterval(tk);tk=setInterval(()=>$('#ltime').textContent=mmss((Date.now()-t0)/1000),250);
   $('#lhint').textContent='Recording original audio. ElevenLabs transcribes every word when you stop.';$('#ltext').innerHTML='<div class="lempty">Recording. The full word-by-word transcript appears when you stop.</div>';
@@ -1509,7 +1510,7 @@ async function rtStart(){RT.lines=[];RT.part='';RT.t0=Date.now();RT.on=true;rtPa
    else if(m.message_type==='committed_transcript_with_timestamps'){const l=RT.lines[RT.lines.length-1];if(l&&m.language_code&&!l.lang){l.lang=m.language_code;rtPaint()}}
    else if(/error|exceeded|limited|throttled|terms/.test(m.message_type||'')){$('#lhint').textContent='Recording. Every word is written out when you stop.'}};
   ws.onclose=()=>{if(RT.on)$('#lhint').textContent='Recording. Every word is written out when you stop.'};
-  const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});RT.st=st;
+  const shared=mediaRec&&mediaRec.stream&&mediaRec.stream.active;const st=shared?mediaRec.stream:await navigator.mediaDevices.getUserMedia({audio:HIFI});RT.st=shared?null:st;
   const ctx=new AudioContext({sampleRate:16000});RT.ctx=ctx;const src=ctx.createMediaStreamSource(st);RT.src=src;
   const proc=ctx.createScriptProcessor(4096,1,1);RT.proc=proc;const mute=ctx.createGain();mute.gain.value=0;
   proc.onaudioprocess=ev=>{if(!RT.on||ws.readyState!==1)return;const f=ev.inputBuffer.getChannelData(0),i16=new Int16Array(f.length);
@@ -1646,8 +1647,8 @@ function srStop(){srOn=false;try{srec&&srec.stop()}catch{}srec=null}
 const _startMicS=startMic;startMic=async function(){
  if(srv()||ls.get('rcgo.k11'))return _startMicS();
  if(!SR){$('#lhint').textContent='Open RCGO in Chrome or Edge to record, or use “Type instead”.';return}
- try{const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
-  chunks=[];mediaRec=new MediaRecorder(st);mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:HIFI});
+  chunks=[];mediaRec=mkRec(st);mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   mediaRec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());srStop();const dur=(Date.now()-t0)/1000;rec=false;clearInterval(tk);
    if(partial.trim()){lines.push({text:partial.trim(),lang:curLang,at:dur,end:dur,role:RT.role});partial=''}
    if(!lines.length){toast('No speech was heard. Check the microphone and speak after the timer starts.');closeStage();return}
@@ -1715,6 +1716,28 @@ const _scribeP=scribe;scribe=async function(blob,dur){const of=procFail;let fail
  if(!lines.length&&RT.lines&&RT.lines.length)lines=RT.lines.map(l=>({text:l.text,lang:l.lang||curLang,at:l.at,end:l.at,role:roleAt(l.at||0)}));
  if(RT.part&&RT.part.trim())lines.push({text:RT.part.trim(),lang:curLang,at:dur,end:dur,role:RT.role});
  if(lines.length&&blob)return saveBasic(dur,blob);procFail(failed)};
+
+/* ================= smooth live transcript: update only what changed, once per frame ================= */
+function liveSync(box,items,part,empty){
+ if(!items.length&&!part){if(!box.__e||box.__e.length||box.__p||!box.querySelector('.lempty')){box.innerHTML=empty}box.__h=[];box.__e=[];box.__p=null;return}
+ if(!box.__e||box.querySelector('.lempty')){box.innerHTML='';box.__h=[];box.__e=[];box.__p=null}
+ const near=box.scrollHeight-box.scrollTop-box.clientHeight<80;const T=document.createElement('template');
+ items.forEach((h,i)=>{if(box.__h[i]===h)return;T.innerHTML=h;const n=T.content.firstElementChild;
+  if(box.__e[i]){n.classList.remove('rtin');box.replaceChild(n,box.__e[i])}else box.insertBefore(n,box.__p||null);box.__e[i]=n;box.__h[i]=h});
+ while(box.__e.length>items.length){box.__e.pop().remove();box.__h.pop()}
+ if(part){if(box.__ph!==part){T.innerHTML=part;const n=T.content.firstElementChild;if(box.__p)box.replaceChild(n,box.__p);else box.appendChild(n);box.__p=n;box.__ph=part}}
+ else if(box.__p){box.__p.remove();box.__p=null;box.__ph=''}
+ if(near)box.scrollTop=box.scrollHeight}
+const EMPTY_LIVE='<div class="lempty">Listening. Press Doctor or Patient for whoever is talking; every word appears here as it is spoken.</div>';
+const chipH=r=>`<span class="rchip ${r}">${r==='patient'?'Patient':'Doctor'}</span>`;
+let _rtRaf=0,_plRaf=0;
+rtPaint=function(){if(_rtRaf)return;_rtRaf=requestAnimationFrame(()=>{_rtRaf=0;const box=$('#ltext');if(!box)return;
+ liveSync(box,RT.lines.map(l=>`<p class="ln rtin" dir="auto"><small>${chipH(l.role||roleAt(l.at||0))}${mmss(l.at)}${l.lang?' · '+esc(lname(l.lang)):''}</small>${esc(l.text)}</p>`),
+  RT.part?`<p class="ln part" dir="auto"><small>${chipH(RT.role)}</small>${esc(RT.part)}<span class="rtcar"></span></p>`:'',EMPTY_LIVE)})};
+paintLive=function(){if(_plRaf)return;_plRaf=requestAnimationFrame(()=>{_plRaf=0;const box=$('#ltext');if(!box)return;
+ liveSync(box,lines.map(l=>`<p class="ln rtin" lang="${langBy(l.lang).script}" dir="auto"><small>${chipH(roleOf(l))}${mmss(l.at)} · ${esc(langBy(l.lang).label)}</small>${esc(l.text)}</p>`),
+  partial?`<p class="ln part" lang="${langBy(curLang).script}" dir="auto"><small>${chipH(RT.role)}</small>${esc(partial)}<span class="rtcar"></span></p>`:'',EMPTY_LIVE)})};
+const _closeStageQ=closeStage;closeStage=function(){const b=$('#ltext');if(b){b.__e=null;b.__h=null;b.__p=null}return _closeStageQ()};
 }
 </script>
 </body>
