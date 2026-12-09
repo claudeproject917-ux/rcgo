@@ -1812,6 +1812,112 @@ const _savePatientA=savePatient;savePatient=async function(p){try{(p.recs||[]).f
  (rc.turns||[]).forEach(t=>{if(!/[؀-ۿ]/.test(t.original||''))return;const own=detectDialect(t.original),d=(own&&own.score>=1?own:null)||dd[t.role];if(d&&(!t.dialect||/^(arabic|ar|ara|arabic · standard)?$/i.test(t.dialect.trim()))){t.dialect=dialLabel(d);t.lang='ar';ch=true}});
  if(ch){const c={};rc.turns.forEach(t=>{if(t.dialect)c[t.dialect]=(c[t.dialect]||0)+1});const n=Object.values(c).reduce((a,b)=>a+b,0)||1;rc.languages=Object.entries(c).map(([label,v])=>({label,share:v/n}))}rc.__acc=1})}catch{}
  return _savePatientA(p)};
+
+/* ================= speech only, take two: cut by the timing of spoken words, with a stronger sound check ================= */
+scribe=_scribeT; /* transcribe the full audio first, then cut using the exact word times */
+function vadSegs(x,sr){const F=Math.round(sr*.02),n=Math.floor(x.length/F);if(n<10)return null;
+ const a=Math.exp(-2*Math.PI*150/sr),b=Math.exp(-2*Math.PI*4000/sr);let hp=0,px=0,lp=0;const db=new Float32Array(n);
+ for(let f=0;f<n;f++){let e=0;for(let k=f*F;k<(f+1)*F;k++){const v=x[k];hp=a*(hp+v-px);px=v;lp=(1-b)*hp+b*lp;e+=lp*lp}db[f]=10*Math.log10(e/F+1e-12)}
+ const so=Array.from(db).sort((p,q)=>p-q),fl=so[Math.floor(n*.1)],pk=so[Math.floor(n*.98)];if(pk-fl<9)return null;
+ const on=fl+Math.max(8,(pk-fl)*.4),off=on-4;const segs=[];let st=-1;
+ for(let f=0;f<n;f++){if(st<0&&db[f]>on)st=f;else if(st>=0&&db[f]<off){let k=f;while(k<n&&k<f+5&&db[k]<off)k++;if(k>=f+5||k>=n){segs.push([st*.02,f*.02]);st=-1}}}
+ if(st>=0)segs.push([st*.02,n*.02]);return segs.filter(g=>g[1]-g[0]>=.15)}
+function mergeIv(iv,D,pad,gap){const o=[];iv.map(g=>[Math.max(0,g[0]-pad),Math.min(D,g[1]+pad)]).sort((p,q)=>p[0]-q[0]).forEach(g=>{if(o.length&&g[0]<=o.at(-1)[1]+gap)o.at(-1)[1]=Math.max(o.at(-1)[1],g[1]);else o.push(g)});return o}
+function lineIv(){const L=(lines&&lines.length?lines:(RT.lines||[])).filter(l=>isFinite(l.at));let prev=0;
+ return L.map(l=>{const len=String(l.text||'').length;const e=(+l.end||+l.at)+.5;const s=Math.max(prev,(+l.at)-(len*.075+1));prev=e;return [s,e]})}
+async function cutAudio(blob,pick){if(!blob||blob.__t)return null;const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
+ let buf;try{buf=await new AC(1,1,48000).decodeAudioData(await blob.arrayBuffer())}catch{return null}
+ const sr=buf.sampleRate,x=buf.getChannelData(0),D=x.length/sr;const out=pick(x,sr,D);if(!out||!out.length)return null;
+ const total=out.reduce((a,g)=>a+g[1]-g[0],0);if(total<.4||D-total<.8)return null;
+ const map=[];let off=0;for(const g of out){map.push({a:g[0],b:g[1],o:off});off+=g[1]-g[0]}
+ const len=Math.round(total*sr),y=new Float32Array(len);let w=0;const fade=Math.round(sr*.012);
+ for(const g of out){const a=Math.round(g[0]*sr),b2=Math.min(x.length,Math.round(g[1]*sr)),n=b2-a;for(let k=0;k<n&&w<len;k++,w++){let v=x[a+k];if(k<fade)v*=k/fade;else if(n-k<fade)v*=(n-k)/fade;y[w]=v}}
+ const OR=32000;const oc=new AC(1,Math.max(1,Math.ceil(len*OR/sr)),OR);const ib=oc.createBuffer(1,len,sr);ib.copyToChannel(y,0);const src=oc.createBufferSource();src.buffer=ib;src.connect(oc.destination);src.start();
+ const r=(await oc.startRendering()).getChannelData(0);const ab=new ArrayBuffer(44+r.length*2),dv=new DataView(ab);const W=(o,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i))};
+ W(0,'RIFF');dv.setUint32(4,36+r.length*2,true);W(8,'WAVE');W(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,OR,true);dv.setUint32(28,OR*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);W(36,'data');dv.setUint32(40,r.length*2,true);
+ for(let i=0;i<r.length;i++){const v=Math.max(-1,Math.min(1,r[i]));dv.setInt16(44+i*2,v<0?v*0x8000:v*0x7fff,true)}
+ const nb=new Blob([ab],{type:'audio/wav'});nb.__t=1;const tmap=t=>{t=+t||0;for(const m of map){if(t<m.a)return m.o;if(t<=m.b)return m.o+(t-m.a)}return total};
+ return {blob:nb,dur:total,tmap,cut:D-total}}
+/* recordings without word times (browser speech): sound check, kept only where words were heard */
+trimSilence=function(blob){const li=lineIv();return cutAudio(blob,(x,sr,D)=>{const v=vadSegs(x,sr);
+ if(v&&v.length){const vv=mergeIv(v,D,0,.5);let use=vv;if(li.length){const near=li.map(g=>[g[0]-1.2,g[1]+.6]);const f=vv.filter(g=>near.some(h=>g[1]>h[0]&&g[0]<h[1]));if(f.length)use=f}
+  const kept=use.reduce((a,g)=>a+g[1]-g[0],0);if(kept/D>.9&&li.length)use=li;return mergeIv(use,D,.25,.2)}
+ return li.length?mergeIv(li,D,.1,.2):null})};
+/* recordings with exact word times (online transcription): keep each word plus a short breath around it */
+const _processW=process;process=async function(raw,opt={}){if(opt&&opt.blob&&!opt.blob.__t&&opt.segs&&opt.segs.length){
+  const iv=[];opt.segs.forEach(g=>g.words.forEach(w=>{if(isFinite(w.s))iv.push([+w.s,isFinite(w.e)?+w.e:+w.s+.3])}));
+  if(iv.length){const tr=await cutAudio(opt.blob,(x,sr,D)=>mergeIv(iv,D,.3,.35));
+   if(tr){const segs=opt.segs.map(g=>({...g,words:g.words.map(w=>({...w,s:tr.tmap(w.s),e:tr.tmap(w.e)}))}));remapLive(tr.tmap);trimNote(tr.cut);opt={...opt,segs,blob:tr.blob,duration:tr.dur}}}}
+ return _processW(raw,opt)};
+
+/* ================= every language, with accents ================= */
+Object.assign(LNAMES,{spa:'Spanish',es:'Spanish',deu:'German',de:'German',ita:'Italian',it:'Italian',por:'Portuguese',pt:'Portuguese',tur:'Turkish',tr:'Turkish',fas:'Persian',fa:'Persian',per:'Persian',ben:'Bengali',bn:'Bengali',rus:'Russian',ru:'Russian',zho:'Chinese',cmn:'Chinese',zh:'Chinese',jpn:'Japanese',ja:'Japanese',kor:'Korean',ko:'Korean',ind:'Indonesian',id:'Indonesian',msa:'Malay',ms:'Malay',nld:'Dutch',nl:'Dutch',pol:'Polish',pl:'Polish',swa:'Swahili',sw:'Swahili',tgl:'Filipino',fil:'Filipino',tl:'Filipino',som:'Somali',so:'Somali',amh:'Amharic',am:'Amharic',pus:'Pashto',ps:'Pashto',pan:'Punjabi',pa:'Punjabi',tam:'Tamil',ta:'Tamil',tel:'Telugu',te:'Telugu',mal:'Malayalam',ml:'Malayalam',ukr:'Ukrainian',uk:'Ukrainian',ell:'Greek',el:'Greek',heb:'Hebrew',he:'Hebrew',tha:'Thai',th:'Thai',vie:'Vietnamese',vi:'Vietnamese',kur:'Kurdish',ku:'Kurdish',hau:'Hausa',ha:'Hausa',yor:'Yoruba',yo:'Yoruba',nep:'Nepali',ne:'Nepali',sin:'Sinhala',si:'Sinhala',ron:'Romanian',ro:'Romanian',swe:'Swedish',sv:'Swedish'});
+[['en-GB','en','English · British','en'],['en-IN','en','English · India','en'],['en-AU','en','English · Australia','en'],['en-IE','en','English · Ireland','en'],['en-NG','en','English · Nigeria','en'],
+ ['fr-CA','fr','French · Canada','fr'],['fr-BE','fr','French · Belgium','fr'],['es-ES','es','Spanish · Spain','es'],['es-MX','es','Spanish · Mexico','es'],['es-AR','es','Spanish · Argentina','es'],['es-CO','es','Spanish · Colombia','es'],
+ ['pt-BR','pt','Portuguese · Brazil','pt'],['pt-PT','pt','Portuguese · Portugal','pt'],['de-DE','de','German','de'],['de-AT','de','German · Austria','de'],['de-CH','de','German · Switzerland','de'],['it-IT','it','Italian','it'],
+ ['tr-TR','tr','Turkish','tr'],['fa-IR','fa','Persian','fa'],['hi-IN','hi','Hindi','hi'],['bn-BD','bn','Bengali','bn'],['pa-IN','pa','Punjabi','pa'],['ta-IN','ta','Tamil','ta'],['ru-RU','ru','Russian','ru'],['uk-UA','uk','Ukrainian','uk'],
+ ['zh-CN','zh','Chinese','zh'],['ja-JP','ja','Japanese','ja'],['ko-KR','ko','Korean','ko'],['id-ID','id','Indonesian','id'],['ms-MY','ms','Malay','ms'],['fil-PH','fil','Filipino','fil'],['sw-KE','sw','Swahili','sw'],
+ ['nl-NL','nl','Dutch','nl'],['pl-PL','pl','Polish','pl'],['el-GR','el','Greek','el'],['he-IL','he','Hebrew','he'],['th-TH','th','Thai','th'],['vi-VN','vi','Vietnamese','vi'],['am-ET','am','Amharic','am'],['ne-NP','ne','Nepali','ne']]
+ .forEach(([code,base,label,script])=>{if(!LANGS.some(l=>l.code===code))LANGS.push({code,base,label,script})});
+const LATIN={en:['the','and','is','i','you','have','my','it','of','to','what','pain','with','for','this','that','do','are','been','how','your','me','not','since','days'],
+ fr:['le','la','les','et','est','je','vous','avec','pour','pas','une','des','mal','depuis','ça','qui','que','mon','ma','dans','avez','suis','très','docteur'],
+ es:['el','la','los','las','y','es','yo','usted','con','para','no','una','dolor','desde','que','mi','me','tengo','muy','está','pero','como','qué','doctor'],
+ pt:['o','a','os','as','e','é','eu','você','com','para','não','uma','dor','desde','que','meu','minha','tenho','muito','está','mas','como','estou','doutor'],
+ de:['der','die','das','und','ist','ich','sie','mit','für','nicht','ein','eine','schmerzen','seit','dass','mein','habe','sehr','aber','wie','was','tut','weh','arzt'],
+ it:['il','la','e','è','io','lei','con','per','non','una','dolore','da','che','mio','ho','molto','ma','come','cosa','sono','dottore','mi','fa','male'],
+ tr:['ve','bir','bu','ben','siz','için','değil','çok','ağrı','var','mı','mi','ne','nasıl','benim','gün','doktor','evet','hayır','şey'],
+ id:['dan','yang','ini','saya','anda','dengan','untuk','tidak','sakit','sejak','ada','apa','sudah','sangat','dokter','hari','bisa'],
+ nl:['de','het','en','is','ik','u','met','voor','niet','een','pijn','sinds','dat','mijn','heb','erg','maar','hoe','wat','dokter'],
+ rur:['hai','mein','nahi','nahin','kya','mujhe','dard','bohat','bahut','aur','se','ho','raha','rahi','kab','ap','aap','sar','pet','theek','ji','acha']};
+const ACCX={
+ en:{British:['mate','cheers','poorly','fortnight','gp','surgery','queue','lorry','flat','rubbish','brilliant','bloody','quid','loo','chemist','reckon','innit','proper','knackered'],
+  American:['gotten','er','gonna','wanna','pharmacy','drugstore','apartment','vacation','awesome','y\'all','yall','gas','candy','kinda','buddy','sidewalk','soccer'],
+  Indian:['kindly','prepone','needful','itself','only','yaar','ji','acha','haan','na','tension','timepass','cousin-brother','co-brother','doing','sir'],
+  Australian:['arvo','heaps','servo','brekkie','reckon','mate','no worries','barbie','sunnies','ute','thongs','crikey'],
+  Irish:['grand','craic','ye','yer','sound','eejit','feck','press'],Scottish:['wee','aye','ken','bairn','dinnae','cannae','och','lassie'],
+  Nigerian:['abeg','oga','wahala','na','sha','o','oya','abi','sef','dey'],Pakistani:['yaar','ji','acha','na','tension','bas','theek']},
+ fr:{Canadian:['char','magasiner','icitte','tantôt','chum','pantoute','tabarnak','bin','ben','pis','asteure','câline','présentement'],Belgian:['septante','nonante','une fois','savoir','dikkenek'],Swiss:['septante','huitante','nonante','natel','panosse'],
+  'North African':['wesh','inchallah','hamdoulah','zarma','khouya','wallah','miskine','bled','starfoullah']},
+ es:{Mexican:['ahorita','güey','guey','chido','mande','órale','orale','neta','padre','chamba','camión'],Spain:['vale','vosotros','tío','tia','guay','ordenador','móvil','vais','coche','hostia','venga','os'],
+  Argentine:['vos','che','boludo','sos','tenés','querés','podés','laburo','re','pibe','bondi'],Colombian:['parce','chévere','bacano','parcero','berraco','tinto','pues'],Caribbean:['vaina','asere','pana','chévere','guagua','jeva']},
+ pt:{Brazilian:['você','gente','legal','ônibus','tá','cara','beleza','tchau','oi','gostoso','né'],European:['autocarro','pequeno-almoço','fixe','miúdo','estou a','tu','telemóvel','casa de banho','pá','bué']},
+ de:{Swiss:['grüezi','merci','vielmal','chuchichäschtli','äxgüsi','gäll','huere','velo'],Austrian:['servus','grüß','gott','jänner','heuer','leiwand','oida','paradeiser','sackerl']}};
+const LNAME2={en:'English',fr:'French',es:'Spanish',pt:'Portuguese',de:'German',it:'Italian',tr:'Turkish',id:'Indonesian',nl:'Dutch',rur:'Roman Urdu'};
+function detectLA(text){const t=String(text||'');if(!t.trim())return null;
+ const cnt=re=>(t.match(re)||[]).length;const sc={ar:cnt(/[؀-ۿ]/g),hi:cnt(/[ऀ-ॿ]/g),bn:cnt(/[ঀ-৿]/g),pa:cnt(/[਀-੿]/g),ta:cnt(/[஀-௿]/g),ru:cnt(/[Ѐ-ӿ]/g),el:cnt(/[Ͱ-Ͽ]/g),he:cnt(/[֐-׿]/g),th:cnt(/[฀-๿]/g),zh:cnt(/[一-鿿]/g),ja:cnt(/[぀-ヿ]/g),ko:cnt(/[가-힯]/g),am:cnt(/[ሀ-፿]/g),lat:cnt(/[A-Za-zÀ-ÿĞğŞşİı]/g)};
+ const top=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];if(!sc[top])return null;
+ if(top==='ar'){if(/[ٹڈڑںےۓ]/.test(t)||/(^|\s)(ہے|ہیں|میں|نہیں|کیا|مجھے|آپ|درد)(\s|$)/.test(t))return {lang:'Urdu',accent:null,label:'Urdu'};
+  if(/(^|\s)(است|هست|می‌|نمی|خیلی|درد میکند|چطور|من|شما)(\s|$)/.test(t)&&!/[ة]/.test(t))return {lang:'Persian',accent:null,label:'Persian'};
+  const d=detectDialect(t);return {lang:'Arabic',accent:d&&d.k!=='msa'?d.name:null,label:dialLabel(d),dia:d}}
+ if(top==='ru'){const uk=/[іїєґ]/i.test(t);return {lang:uk?'Ukrainian':'Russian',accent:null,label:uk?'Ukrainian':'Russian'}}
+ if(top!=='lat'){const m={hi:'Hindi',bn:'Bengali',pa:'Punjabi',ta:'Tamil',el:'Greek',he:'Hebrew',th:'Thai',zh:'Chinese',ja:'Japanese',ko:'Korean',am:'Amharic'};return {lang:m[top],accent:null,label:m[top]}}
+ const toks=t.toLowerCase().replace(/[’]/g,"'").split(/[^a-zà-ÿğşıçöü'-]+/).filter(Boolean);const ls={};for(const k in LATIN){const S=new Set(LATIN[k]);ls[k]=toks.filter(w=>S.has(w)).length}
+ const L=Object.keys(ls).sort((a,b)=>ls[b]-ls[a])[0];if(!ls[L])return null;const lang=LNAME2[L];if(L==='rur')return {lang:'Urdu',accent:null,label:'Roman Urdu'};
+ let acc=null;if(ACCX[L]){const low=' '+toks.join(' ')+' ';const as={};for(const a in ACCX[L])as[a]=ACCX[L][a].filter(w=>w.includes(' ')?low.includes(' '+w+' '):toks.includes(w)).length;
+  const best=Object.keys(as).sort((a,b)=>as[b]-as[a]);if(as[best[0]]>=1&&as[best[0]]>as[best[1]])acc=best[0]}
+ return {lang,accent:acc,label:lang+(acc?' · '+acc+' accent':''),L}}
+const ACC_LOC={English:{British:'en-GB',American:'en-US',Indian:'en-IN',Australian:'en-AU',Irish:'en-IE',Nigerian:'en-NG',Pakistani:'en-IN'},French:{Canadian:'fr-CA',Belgian:'fr-BE'},Spanish:{Mexican:'es-MX',Spain:'es-ES',Argentine:'es-AR',Colombian:'es-CO'},Portuguese:{Brazilian:'pt-BR',European:'pt-PT'},German:{Swiss:'de-CH',Austrian:'de-AT'}};
+liveAccent=function(items,roleFn){const by={doctor:'',patient:''};items.forEach(l=>{const r=roleFn(l)==='patient'?'patient':'doctor';by[r]+=' '+l.text});
+ const parts=[];const got={};for(const r of ['doctor','patient']){const d=detectLA(by[r]);got[r]=d;if(d)parts.push((r==='patient'?'Patient':'Doctor')+': '+d.label)}
+ const el=$('#rlang');if(el&&parts.length)el.textContent='Accent · '+parts.join(' · ');
+ const cur=got[RT.role];if(!cur||typeof srec==='undefined'||!srec)return;let want=null;
+ if(cur.lang==='Arabic'&&cur.dia&&cur.dia.score>=2&&curLang.startsWith('ar'))want=cur.dia.code;
+ else if(cur.accent&&ACC_LOC[cur.lang]&&ACC_LOC[cur.lang][cur.accent]&&curLang.split('-')[0]===ACC_LOC[cur.lang][cur.accent].split('-')[0])want=ACC_LOC[cur.lang][cur.accent];
+ if(want&&want!==curLang){curLang=want;try{paintLangs()}catch{}srOn=false;try{srec.stop()}catch{}setTimeout(()=>{if(rec)srStart()},250);$('#lhint').textContent='Accent recognised: '+cur.label+'. Listening for it now.'}};
+/* saved visits: language and accent on every turn, in any language */
+const _savePatientL=savePatient;savePatient=async function(p){try{(p.recs||[]).forEach(rc=>{if(rc.__acc2)return;const by={};(rc.turns||[]).forEach(t=>{if(!/[؀-ۿ]/.test(t.original||''))by[t.role]=(by[t.role]||'')+' '+(t.original||'')});
+ const dd={};for(const r in by)dd[r]=detectLA(by[r]);let ch=false;
+ (rc.turns||[]).forEach(t=>{if(/[؀-ۿ]/.test(t.original||''))return;const own=detectLA(t.original);const d=own&&own.accent?own:(dd[t.role]&&own&&dd[t.role].lang===own.lang?dd[t.role]:own);
+  const gen=d&&(!t.dialect||t.dialect===d.lang||/^[a-z]{2,3}(-[a-z]{2})?$/i.test(t.dialect.trim())||t.dialect===LNAMES[String(t.lang||'').toLowerCase()]);if(gen){t.dialect=d.label;ch=true}});
+ if(ch){const c={};rc.turns.forEach(t=>{if(t.dialect)c[t.dialect]=(c[t.dialect]||0)+1});const n=Object.values(c).reduce((a,b)=>a+b,0)||1;rc.languages=Object.entries(c).map(([label,v])=>({label,share:v/n}))}rc.__acc2=1})}catch{}
+ return _savePatientL(p)};
+/* language bar: main languages as buttons, every other language in a list */
+const _paintLangsM=paintLangs;paintLangs=function(){_paintLangsM();const bar=$('#langbar');if(!bar)return;const bs=[...bar.querySelectorAll('button[data-lc],button[data-lc2]')];if(bs.length<=12)return;
+ const keep=new Set([...(me?.langs||[]),'ar-EG','ar-SA','ar-LB','ar-IQ','ar-MA','ar-JO','en-US','en-GB','fr-FR','ur-PK',curLang]);const hid=[];
+ bs.forEach(b=>{const c=b.dataset.lc||b.dataset.lc2;if(!keep.has(c)){b.hidden=true;hid.push(b)}});
+ const sel=document.createElement('select');sel.className='lmore';sel.setAttribute('aria-label','More languages');sel.innerHTML='<option value="">More languages…</option>'+hid.map(b=>`<option value="${b.dataset.lc||b.dataset.lc2}">${b.textContent}</option>`).join('');
+ sel.onchange=()=>{const b=hid.find(x=>(x.dataset.lc||x.dataset.lc2)===sel.value);if(b)b.click()};bar.appendChild(sel)};
+(function(){const c=document.createElement('style');c.textContent='.lmore{padding:7px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;cursor:pointer}.lmore option{color:#0b1b2b}';document.head.appendChild(c)})();
 }
 </script>
 </body>
