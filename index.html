@@ -1610,6 +1610,50 @@ scribe=async function(blob,dur){rec=false;clearInterval(tk);steps(0);const roles
   const segs=[];let c=null;for(const w of j.words||[]){if(w.type!=='word')continue;const who=used?roleAt(w.start):(w.speaker_id||'speaker_0');if(!c||c.s!==who){c={s:who,words:[]};segs.push(c)}c.words.push({w:w.text,s:w.start,e:w.end})}
   await process(segs.map(g=>`${g.s}: ${g.words.map(x=>x.w).join(' ')}`).join('\n'),{duration:j.words?.length?j.words.at(-1).end:dur,segs,blob});
  }catch(e){procFail(e.message)}};
+
+/* ================= speech-to-text that always works: browser speech + safe finish ================= */
+const _beginLiveR=beginLive;beginLive=function(origin,lang,e){RT.roles=[{t:0,role:'doctor'}];RT.role='doctor';$$('#rolebar [data-role]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role==='doctor'));const rl=$('#rlang');if(rl)rl.textContent='';return _beginLiveR(origin,lang,e)};
+const roleOf=l=>l.role||roleAt(l.at||0);
+paintLive=function(){const box=$('#ltext');
+ if(!lines.length&&!partial){box.innerHTML='<div class="lempty">Listening. Press Doctor or Patient for whoever is talking; every word appears here as it is spoken.</div>';return}
+ const chip=r=>`<span class="rchip ${r}">${r==='patient'?'Patient':'Doctor'}</span>`;
+ box.innerHTML=lines.map(l=>`<p class="ln rtin" lang="${langBy(l.lang).script}" dir="auto"><small>${chip(roleOf(l))}${mmss(l.at)} · ${esc(langBy(l.lang).label)}</small>${esc(l.text)}</p>`).join('')+(partial?`<p class="ln part" lang="${langBy(curLang).script}" dir="auto"><small>${chip(RT.role)}</small>${esc(partial)}<span class="rtcar"></span></p>`:'');
+ box.scrollTop=box.scrollHeight};
+const rawOf=()=>lines.map(l=>`${roleOf(l)}: [${l.lang}] ${l.text}`).join('\n');
+finish=async function(){if(!rec&&!lines.length&&!partial.trim()){closeStage();return}const dur=(Date.now()-t0)/1000;rec=false;clearInterval(tk);
+ if(partial.trim()){lines.push({text:partial.trim(),lang:curLang,at:dur,end:dur,role:RT.role});partial=''}
+ if(!lines.length){toast('No speech was heard. Check that the microphone is allowed and speak after the timer starts.');closeStage();return}
+ await process(rawOf(),{duration:dur})};
+/* browser speech recognition (Chrome / Edge), used when no ElevenLabs key is set */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let srec=null,srOn=false;
+function srStart(){if(!SR)return false;srOn=true;const r=new SR();srec=r;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;r.lang=curLang||me?.defLang||'ar-EG';
+ r.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const res=ev.results[i],t=res[0].transcript.trim();if(!t)continue;if(res.isFinal){const at=(Date.now()-t0)/1000;const last=lines[lines.length-1];if(last&&last.role===RT.role&&last.lang===r.lang&&at-last.end<1.6&&last.text.length<240){last.text+=' '+t;last.end=at}else lines.push({text:t,lang:r.lang,at,end:at,role:RT.role})}else interim+=t+' '}partial=interim.trim();paintLive()};
+ r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){srOn=false;$('#lhint').textContent='Microphone access was blocked. Allow it in the address bar, or use “Type instead”.'}else if(ev.error==='language-not-supported'){$('#lhint').textContent=langBy(r.lang).label+' is not supported by this browser’s speech service. Pick another language.'}};
+ r.onend=()=>{if(srOn&&rec){try{r.start()}catch{}}};
+ try{r.start()}catch{return false}return true}
+function srStop(){srOn=false;try{srec&&srec.stop()}catch{}srec=null}
+const _startMicS=startMic;startMic=async function(){
+ if(ls.get('rcgo.k11'))return _startMicS();
+ if(!SR){$('#lhint').textContent='Live speech needs Chrome or Edge, or an ElevenLabs key in Settings. You can use “Type instead”.';return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+  chunks=[];mediaRec=new MediaRecorder(st);mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mediaRec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());srStop();const dur=(Date.now()-t0)/1000;rec=false;clearInterval(tk);
+   if(partial.trim()){lines.push({text:partial.trim(),lang:curLang,at:dur,end:dur,role:RT.role});partial=''}
+   if(!lines.length){toast('No speech was heard. Check the microphone and speak after the timer starts.');closeStage();return}
+   const blob=new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'});
+   if(ls.get('rcgo.kan'))return process(rawOf(),{duration:dur,blob});
+   saveBasic(dur,blob)};
+  mediaRec.start(1000);rec=true;t0=Date.now();clearInterval(tk);tk=setInterval(()=>$('#ltime').textContent=mmss((Date.now()-t0)/1000),250);
+  srStart();$('#lhint').textContent='Listening in '+langBy(curLang).label+'. Every word appears as it is spoken.';paintLangs();
+ }catch{toast('The microphone is not available');closeStage()}};
+async function saveBasic(dur,blob){steps(0);steps(3);const id='r'+Date.now().toString(36);
+ const turns=lines.map((l,i)=>({n:i+1,role:roleOf(l),lang:langBy(l.lang).base||l.lang,dialect:langBy(l.lang).label,original:l.text,english:l.text,terms:[]}));
+ const E=[];const recd={id,date:nowStamp(),duration:Math.round(dur||0),place:'Consultation',summary:'Word-for-word transcript. Add an Anthropic key in Settings to translate it and build the health record automatically.',languages:[...new Set(lines.map(l=>langBy(l.lang).label))].map(label=>({label,share:1})),turns,record:{chief_complaint:E,symptoms:E,signs:E,history:{medical:E,surgical:E,family:E,drug:E,allergy:E},examination:E,investigations:E,treatment:E,follow_up:E},prompts:[],coding:null,audio:blob?'idb':null,status:'draft'};
+ try{if(blob)await putAudio(id,blob);const p={...target};p.recs=[...(p.recs||[]),recd];await savePatient(p);steps(4);closeStage();lines=[];paintMe();go('history',{p:p.id,r:id});toast('Saved to '+p.name+'’s folder')}catch(e){procFail(e.message||'Could not save')}}
+/* language buttons work in the app build when browser speech is used; Doctor/Patient switch keeps listening */
+paintLangs=(orig=>function(){if(LOCAL&&!ls.get('rcgo.k11')){const order=[...(me?.langs||[]),...LANGS.map(l=>l.code).filter(c=>!(me?.langs||[]).includes(c))];$('#langbar').innerHTML=order.map(c=>`<button data-lc2="${c}" aria-pressed="${c===curLang}">${langBy(c).label}</button>`).join('');return}return orig()})(paintLangs);
+$('#langbar').addEventListener('click',e=>{const b=e.target.closest('[data-lc2]');if(!b)return;curLang=b.dataset.lc2;paintLangs();if(srec){srOn=false;try{srec.stop()}catch{}setTimeout(()=>{if(rec)srStart()},250)}$('#lhint').textContent='Listening in '+langBy(curLang).label+'.'});
+const _closeStageS=closeStage;closeStage=function(){srStop();return _closeStageS()};
 }
 </script>
 </body>
