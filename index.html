@@ -1918,6 +1918,19 @@ const _paintLangsM=paintLangs;paintLangs=function(){_paintLangsM();const bar=$('
  const sel=document.createElement('select');sel.className='lmore';sel.setAttribute('aria-label','More languages');sel.innerHTML='<option value="">More languages…</option>'+hid.map(b=>`<option value="${b.dataset.lc||b.dataset.lc2}">${b.textContent}</option>`).join('');
  sel.onchange=()=>{const b=hid.find(x=>(x.dataset.lc||x.dataset.lc2)===sel.value);if(b)b.click()};bar.appendChild(sel)};
 (function(){const c=document.createElement('style');c.textContent='.lmore{padding:7px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;cursor:pointer}.lmore option{color:#0b1b2b}';document.head.appendChild(c)})();
+
+/* ================= silent scrubbing: no sound while the bar is dragged, play from the new spot on release ================= */
+let _swallowClick=false;
+document.addEventListener('click',e=>{if(_swallowClick&&e.target.closest('#track')){e.stopImmediatePropagation();e.preventDefault();_swallowClick=false}},true);
+document.addEventListener('pointerdown',e=>{const tr=e.target.closest('#track');if(!tr||!R)return;e.preventDefault();e.stopImmediatePropagation();
+ const was=R.playing;if(was){if(R.mode==='audio'){R.audio.pause();R.playing=false;cancelAnimationFrame(raf)}else{try{stopVoiceOnly()}catch{}}paintBtn()}
+ let f=0;const show=ev=>{const r=tr.getBoundingClientRect();f=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width));$('#tfill').style.width=f*100+'%';$('#tknob').style.left=f*100+'%';
+  const c=$('#tcur');if(c)c.textContent=R.mode==='audio'?mmss(f*pDur()):'Turn '+(Math.min(R.turns.length-1,Math.floor(f*R.turns.length))+1)};
+ show(e);tr.classList.add('drag');try{tr.setPointerCapture(e.pointerId)}catch{}
+ const mv=ev=>show(ev);const up=ev=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);tr.classList.remove('drag');_swallowClick=true;setTimeout(()=>{_swallowClick=false},400);if(!R)return;
+  if(R.mode==='audio'){R.audio.currentTime=f*pDur();pPaint();loopA();if(was)togglePlay()}else if(was)seekFrac(f);else{R.ti=Math.min(R.turns.length-1,Math.floor(f*R.turns.length));R.k=0}};
+ tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up)},true);
+function stopVoiceOnly(){if(!R)return;if(R.mode==='claude'&&tts&&tts.active())tts.stop().catch(()=>{});R.playing=false;R.gen++;try{synth&&synth.cancel()}catch{}}
 }
 </script>
 </body>
