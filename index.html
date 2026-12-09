@@ -1046,7 +1046,7 @@ ITEM is {"text":"...","src":[turn numbers],"certainty":"stated|inferred"}. Share
 Transcript:
 ${raw}`;
 async function askClaude(prompt){
- if(srv()){const r=await apiFetch('/claude',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||j.error||'The record could not be built');if(j.stop_reason==='refusal')throw new Error('Claude declined this request');return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
+ if(srv()){const r=await apiFetch('/claude',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});const j=await r.json();if(!r.ok&&(j.error?.type==='authentication_error'||j.error?.type==='permission_error'||r.status===402)){const e=new Error('ai_off');e.code='ai_off';throw e}if(!r.ok)throw new Error(j.error?.message||j.error||'The record could not be built');if(j.stop_reason==='refusal')throw new Error('Claude declined this request');return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
  if(LOCAL&&!ls.get('rcgo.kan'))throw new Error('Sign in with Google to build the record');
  if(LOCAL){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':ls.get('rcgo.kan'),'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
    body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'high'},fallbacks:'default',messages:[{role:'user',content:prompt}]})});
@@ -1618,7 +1618,7 @@ scribe=async function(blob,dur){rec=false;clearInterval(tk);steps(0);const roles
   return sttFetch(f)};
  try{let r=await send(true);if(!r.ok&&r.status<500)r=await send(false);const j=await r.json();if(!r.ok)throw new Error(j.detail?.message||'Transcription failed');
   const segs=[];let c=null;for(const w of j.words||[]){if(w.type!=='word')continue;const who=used?roleAt(w.start):(w.speaker_id||'speaker_0');if(!c||c.s!==who){c={s:who,words:[]};segs.push(c)}c.words.push({w:w.text,s:w.start,e:w.end})}
-  await process(segs.map(g=>`${g.s}: ${g.words.map(x=>x.w).join(' ')}`).join('\n'),{duration:j.words?.length?j.words.at(-1).end:dur,segs,blob});
+  await process(segs.map(g=>`${g.s}: ${g.words.map(x=>x.w).join(' ')}`).join('\n'),{duration:j.words?.length?j.words.at(-1).end:dur,segs,blob,lang:j.language_code||''});
  }catch(e){procFail(e.message)}};
 
 /* ================= speech-to-text that always works: browser speech + safe finish ================= */
@@ -1664,6 +1664,22 @@ async function saveBasic(dur,blob){steps(0);steps(3);const id='r'+Date.now().toS
 paintLangs=(orig=>function(){if(LOCAL&&!srv()&&!ls.get('rcgo.k11')){const order=[...(me?.langs||[]),...LANGS.map(l=>l.code).filter(c=>!(me?.langs||[]).includes(c))];$('#langbar').innerHTML=order.map(c=>`<button data-lc2="${c}" aria-pressed="${c===curLang}">${langBy(c).label}</button>`).join('');return}return orig()})(paintLangs);
 $('#langbar').addEventListener('click',e=>{const b=e.target.closest('[data-lc2]');if(!b)return;curLang=b.dataset.lc2;paintLangs();if(srec){srOn=false;try{srec.stop()}catch{}setTimeout(()=>{if(rec)srStart()},250)}$('#lhint').textContent='Listening in '+langBy(curLang).label+'.'});
 const _closeStageS=closeStage;closeStage=function(){srStop();return _closeStageS()};
+
+/* ================= save word-for-word visits when no AI record service is connected ================= */
+const LCODE={ar:'Arabic',ara:'Arabic',en:'English',eng:'English',fr:'French',fra:'French',ur:'Urdu',urd:'Urdu',hi:'Hindi',hin:'Hindi'};
+const _processAI=process;process=async function(raw,opt={}){
+ try{if(srv()&&sess()&&window.__aiOff)throw Object.assign(new Error('ai_off'),{code:'ai_off'});
+  const origFail=procFail;let failed=null;procFail=m=>{failed=m};
+  try{await _processAI(raw,opt)}finally{procFail=origFail}
+  if(failed===null)return;if(failed!=='ai_off')return procFail(failed);throw Object.assign(new Error('ai_off'),{code:'ai_off'})}
+ catch(e){if(e.code!=='ai_off')return procFail(e.message);window.__aiOff=true;
+  const {duration,segs,blob}=opt;const lang=opt.lang||'';
+  const turns=segs?segs.map((g,i)=>({n:i+1,role:g.s==='patient'?'patient':g.s==='doctor'?'doctor':(i%2?'patient':'doctor'),lang:lang||'',dialect:lang?(LCODE[lang]||lang):'',original:g.words.map(w=>w.w).join(' '),english:g.words.map(w=>w.w).join(' '),terms:[],words:g.words}))
+   :raw.split('\n').filter(Boolean).map((l,i)=>{const m=l.match(/^(\w+):\s*(?:\[([^\]]+)\]\s*)?(.*)$/)||[];return {n:i+1,role:m[1]==='patient'?'patient':'doctor',lang:m[2]||'',dialect:m[2]?langBy(m[2]).label:'',original:m[3]||l,english:m[3]||l,terms:[]}});
+  const E=[];const id='r'+Date.now().toString(36);
+  const langs=[...new Set(turns.map(t=>t.dialect).filter(Boolean))];
+  const recd={id,date:nowStamp(),duration:Math.round(duration||0),place:'Consultation',summary:'Word-for-word transcript of the visit'+(langs.length?' ('+langs.join(', ')+')':'')+'.',languages:langs.map(label=>({label,share:1/langs.length})),turns,record:{chief_complaint:E,symptoms:E,signs:E,history:{medical:E,surgical:E,family:E,drug:E,allergy:E},examination:E,investigations:E,treatment:E,follow_up:E},prompts:[],coding:null,audio:blob?'idb':null,status:'draft'};
+  try{steps(3);if(blob)await putAudio(id,blob);const p={...target};p.recs=[...(p.recs||[]),recd];await savePatient(p);steps(4);await wait(300);closeStage();lines=[];paintMe();go('history',{p:p.id,r:id});toast('Saved to '+p.name+'’s folder')}catch(err){procFail(err.message||'Could not save')}}};
 }
 </script>
 </body>
