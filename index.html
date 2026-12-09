@@ -770,7 +770,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LOCAL=location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||window.top===window;
 const SEED=JSON.parse($('#seed').textContent);
-const API_DEFAULT='';const API=()=>(localStorage.getItem('rcgo.api')||API_DEFAULT).replace(/\/$/,'');
+const API_DEFAULT='https://rcgo-api.claudeproject917.workers.dev';const API=()=>(localStorage.getItem('rcgo.api')||API_DEFAULT).replace(/\/$/,'');
 const sess=()=>{try{const v=JSON.parse(localStorage.getItem('rcgo.sess')||'null');return v&&v.exp>Date.now()?v.t:''}catch{return ''}};
 const srv=()=>!!(LOCAL&&API()&&sess());
 async function apiSession(idt){if(!API()||!idt)return;try{const r=await fetch(API()+'/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id_token:idt})});const j=await r.json();if(r.ok&&j.session)localStorage.setItem('rcgo.sess',JSON.stringify({t:j.session,exp:Date.now()+(j.hours||12)*3600e3-6e5}))}catch{}}
