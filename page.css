@@ -11,3 +11,4 @@ h1{font-size:clamp(34px,5vw,56px);line-height:1.08;margin:0 0 16px;letter-spacin
 .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#0d6b4f,#1d4f91);border:0;cursor:pointer}
 .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.18);color:#d6e3dd}.soon{font-size:12px;font-weight:700;color:#e3b35c;letter-spacing:.04em;text-transform:uppercase}
 .doc{max-width:760px;padding:50px 6vw 80px}.doc h2{margin-top:34px;font-size:20px}footer{padding:28px 6vw;color:#7f948b;font-size:13px;border-top:1px solid rgba(255,255,255,.07)}
+.brand img.wordmark{width:auto;height:36px;border-radius:0}
