@@ -2406,7 +2406,7 @@ const LOGO_FULL='data:image/webp;base64,UklGRiqaAABXRUJQVlA4WAoAAAAQAAAAuwIA0wAA
  /* Google account dialogs: logo mark instead of the generic pulse icon */
  new MutationObserver(()=>{document.querySelectorAll('.gl i:not(.gmk)').forEach(i=>{i.classList.add('gmk');i.innerHTML=`<img src="${LOGO_MARK}" alt="">`})}).observe(document.body,{childList:true,subtree:true});
  /* short logo intro when the app opens */
- if(!sessionStorage.getItem('rcgo.splash')){sessionStorage.setItem('rcgo.splash','1');const sp=document.createElement('div');sp.id='splash';sp.setAttribute('data-noi18n','');sp.innerHTML=`<img src="${LOGO_FULL}" alt="RCGO"><i></i>`;document.body.appendChild(sp);setTimeout(()=>sp.classList.add('out'),1300);setTimeout(()=>sp.remove(),1900)}
+ if(!sessionStorage.getItem('rcgo.splash')){sessionStorage.setItem('rcgo.splash','1');const sp=document.createElement('div');sp.id='splash';sp.setAttribute('data-noi18n','');sp.innerHTML=`<div class="spw"><span class="spl"><img src="${LOGO_LIGHT}" alt="RCGO"><span class="spsh" style="--lgm:url(${LOGO_LIGHT})"></span></span><small>Clinical scribe · Revenue cycle</small></div><i></i>`;document.body.appendChild(sp);setTimeout(()=>sp.classList.add('out'),2000);setTimeout(()=>sp.remove(),2800)}
  /* letterhead on letters */
  new MutationObserver(()=>{document.querySelectorAll('.lh:not(.lm)').forEach(l=>{l.classList.add('lm');const im=document.createElement('img');im.className='lhlogo';im.src=LOGO_FULL;im.alt='RCGO';l.insertBefore(im,l.firstChild)})}).observe(document.body,{childList:true,subtree:true});
 })();
@@ -2526,7 +2526,228 @@ html.nomotion ::view-transition-old(root),html.nomotion ::view-transition-new(ro
 
 /* v22 settings i18n */
 ;(function(){const M={"ar": {"Profile and account": "الملف الشخصي والحساب", "Language and region": "اللغة والمنطقة", "Appearance": "المظهر", "Reminders and alerts": "التذكيرات والتنبيهات", "Privacy and data": "الخصوصية والبيانات", "Help and about": "المساعدة وحول التطبيق", "Recording options": "خيارات التسجيل", "Remove silences": "إزالة الصمت", "Pauses and thinking time are cut out when you stop, so only speech is kept.": "تُحذف فترات التوقف والتفكير عند الإيقاف، فيبقى الكلام فقط.", "Detect accents automatically": "اكتشاف اللكنات تلقائياً", "Names each speaker's language and accent, and tunes the listener to it.": "يحدد لغة ولكنة كل متحدث ويضبط الاستماع عليها.", "Audio quality": "جودة الصوت", "High keeps every detail of the voice. Standard uses half the space.": "العالية تحفظ كل تفاصيل الصوت. العادية تستخدم نصف المساحة.", "High": "عالية", "Standard": "عادية", "Doctor and Patient keys": "مفاتيح الطبيب والمريض", "Press D or P while recording to switch who is speaking.": "اضغط D أو P أثناء التسجيل لتبديل المتحدث.", "Reminders": "التذكيرات", "24 hours before each visit": "قبل كل زيارة بـ 24 ساعة", "A reminder the day before every booked visit.": "تذكير قبل يوم من كل زيارة محجوزة.", "1 hour before each visit": "قبل كل زيارة بساعة", "A second reminder shortly before the patient arrives.": "تذكير ثانٍ قبل وصول المريض بقليل.", "Reminder sound": "صوت التذكير", "A short chime with each reminder.": "نغمة قصيرة مع كل تذكير.", "Test": "تجربة", "Desktop notifications": "إشعارات سطح المكتب", "Show reminders even when RCGO is in the background.": "إظهار التذكيرات حتى عندما يعمل RCGO في الخلفية.", "On. Reminders also appear outside the app.": "مفعّلة. تظهر التذكيرات خارج التطبيق أيضاً.", "Blocked in this browser. Allow them from the address bar.": "محظورة في هذا المتصفح. اسمح بها من شريط العنوان.", "Turn on": "تفعيل", "On": "مفعّل", "Off": "متوقف", "Display": "العرض", "Layout density": "كثافة التخطيط", "Compact fits more on the screen.": "المضغوط يعرض محتوى أكثر على الشاشة.", "Comfortable": "مريح", "Compact": "مضغوط", "Text size": "حجم الخط", "Small": "صغير", "Medium": "متوسط", "Large": "كبير", "Animations": "الحركات", "Reduced turns off movement across the app.": "المخفّضة توقف الحركة في التطبيق.", "Full": "كاملة", "Reduced": "مخفّضة", "Security": "الأمان", "Automatic sign-out": "تسجيل الخروج التلقائي", "Signs you out when RCGO is left unattended. Never during a recording.": "يسجّل خروجك عند ترك RCGO دون استخدام، ولا يحدث أثناء التسجيل.", "{0} min": "{0} دقيقة", "1 hour": "ساعة واحدة", "Your data": "بياناتك", "Stored on this computer": "مخزّنة على هذا الكمبيوتر", "Patient folders, recordings and settings stay in this browser.": "تبقى ملفات المرضى والتسجيلات والإعدادات في هذا المتصفح.", "Export all data": "تصدير كل البيانات", "A file with every patient folder, visit and setting.": "ملف يضم كل ملفات المرضى والزيارات والإعدادات.", "Export": "تصدير", "Clear temporary files": "مسح الملفات المؤقتة", "Removes downloaded translations and cached app files. Patient data is kept.": "يحذف الترجمات المنزّلة وملفات التطبيق المؤقتة. تبقى بيانات المرضى.", "Clear": "مسح", "Region": "المنطقة", "Default phone country": "الدولة الافتراضية للهاتف", "Used first when you add a patient's number.": "تُستخدم أولاً عند إضافة رقم مريض.", "About RCGO": "حول RCGO", "RCGO for clinics": "RCGO للعيادات", "Privacy": "الخصوصية", "Download": "تنزيل", "Turned on": "تم التفعيل", "Turned off": "تم الإيقاف", "Export ready": "التصدير جاهز", "Could not export": "تعذّر التصدير", "Temporary files cleared": "تم مسح الملفات المؤقتة", "Desktop notifications are on": "إشعارات سطح المكتب مفعّلة", "Notifications were not allowed": "لم يُسمح بالإشعارات", "Visit in 1 hour: {s}": "زيارة بعد ساعة: {s}", "Signed out after {0} minutes without activity": "تم تسجيل الخروج بعد {0} دقيقة دون نشاط", "Settings sections": "أقسام الإعدادات", "Recording settings": "إعدادات التسجيل", "Version 2.2": "الإصدار 2.2", "Installable app for Windows, Mac and the web": "تطبيق قابل للتثبيت على Windows وMac والويب"}, "ur": {"Profile and account": "پروفائل اور اکاؤنٹ", "Language and region": "زبان اور علاقہ", "Appearance": "ظاہری شکل", "Reminders and alerts": "یاد دہانیاں اور انتباہات", "Privacy and data": "رازداری اور ڈیٹا", "Help and about": "مدد اور تعارف", "Recording options": "ریکارڈنگ کے اختیارات", "Remove silences": "خاموشی ہٹائیں", "Pauses and thinking time are cut out when you stop, so only speech is kept.": "روکنے پر وقفے اور سوچنے کا وقت کاٹ دیا جاتا ہے، صرف گفتگو باقی رہتی ہے۔", "Detect accents automatically": "لہجے خودبخود پہچانیں", "Names each speaker's language and accent, and tunes the listener to it.": "ہر بولنے والے کی زبان اور لہجہ بتاتا ہے اور سننے کو اسی کے مطابق کرتا ہے۔", "Audio quality": "آواز کا معیار", "High keeps every detail of the voice. Standard uses half the space.": "اعلیٰ معیار آواز کی ہر تفصیل رکھتا ہے۔ عام معیار آدھی جگہ لیتا ہے۔", "High": "اعلیٰ", "Standard": "عام", "Doctor and Patient keys": "ڈاکٹر اور مریض کی کلیدیں", "Press D or P while recording to switch who is speaking.": "ریکارڈنگ کے دوران بولنے والا بدلنے کے لیے D یا P دبائیں۔", "Reminders": "یاد دہانیاں", "24 hours before each visit": "ہر وزٹ سے 24 گھنٹے پہلے", "A reminder the day before every booked visit.": "ہر بک شدہ وزٹ سے ایک دن پہلے یاد دہانی۔", "1 hour before each visit": "ہر وزٹ سے 1 گھنٹہ پہلے", "A second reminder shortly before the patient arrives.": "مریض کے آنے سے کچھ پہلے دوسری یاد دہانی۔", "Reminder sound": "یاد دہانی کی آواز", "A short chime with each reminder.": "ہر یاد دہانی کے ساتھ ایک مختصر گھنٹی۔", "Test": "آزمائیں", "Desktop notifications": "ڈیسک ٹاپ اطلاعات", "Show reminders even when RCGO is in the background.": "RCGO پس منظر میں ہو تب بھی یاد دہانیاں دکھائیں۔", "On. Reminders also appear outside the app.": "آن۔ یاد دہانیاں ایپ کے باہر بھی دکھائی دیتی ہیں۔", "Blocked in this browser. Allow them from the address bar.": "اس براؤزر میں بند ہیں۔ ایڈریس بار سے اجازت دیں۔", "Turn on": "آن کریں", "On": "آن", "Off": "بند", "Display": "ڈسپلے", "Layout density": "ترتیب کی کثافت", "Compact fits more on the screen.": "مختصر انداز اسکرین پر زیادہ دکھاتا ہے۔", "Comfortable": "آرام دہ", "Compact": "مختصر", "Text size": "متن کا سائز", "Small": "چھوٹا", "Medium": "درمیانہ", "Large": "بڑا", "Animations": "حرکات", "Reduced turns off movement across the app.": "کم کرنے سے پوری ایپ میں حرکت بند ہو جاتی ہے۔", "Full": "مکمل", "Reduced": "کم", "Security": "سیکیورٹی", "Automatic sign-out": "خودکار سائن آؤٹ", "Signs you out when RCGO is left unattended. Never during a recording.": "RCGO کو بغیر توجہ چھوڑنے پر سائن آؤٹ کرتا ہے۔ ریکارڈنگ کے دوران کبھی نہیں۔", "{0} min": "{0} منٹ", "1 hour": "1 گھنٹہ", "Your data": "آپ کا ڈیٹا", "Stored on this computer": "اس کمپیوٹر پر محفوظ", "Patient folders, recordings and settings stay in this browser.": "مریضوں کے فولڈر، ریکارڈنگز اور ترتیبات اسی براؤزر میں رہتی ہیں۔", "Export all data": "تمام ڈیٹا ایکسپورٹ کریں", "A file with every patient folder, visit and setting.": "ہر مریض کے فولڈر، وزٹ اور ترتیب پر مشتمل فائل۔", "Export": "ایکسپورٹ", "Clear temporary files": "عارضی فائلیں صاف کریں", "Removes downloaded translations and cached app files. Patient data is kept.": "ڈاؤن لوڈ شدہ ترجمے اور عارضی فائلیں ہٹاتا ہے۔ مریضوں کا ڈیٹا محفوظ رہتا ہے۔", "Clear": "صاف کریں", "Region": "علاقہ", "Default phone country": "فون کا طے شدہ ملک", "Used first when you add a patient's number.": "مریض کا نمبر شامل کرتے وقت پہلے استعمال ہوتا ہے۔", "About RCGO": "RCGO کا تعارف", "RCGO for clinics": "کلینکس کے لیے RCGO", "Privacy": "رازداری", "Download": "ڈاؤن لوڈ", "Turned on": "آن کر دیا گیا", "Turned off": "بند کر دیا گیا", "Export ready": "ایکسپورٹ تیار ہے", "Could not export": "ایکسپورٹ نہیں ہو سکا", "Temporary files cleared": "عارضی فائلیں صاف ہو گئیں", "Desktop notifications are on": "ڈیسک ٹاپ اطلاعات آن ہیں", "Notifications were not allowed": "اطلاعات کی اجازت نہیں دی گئی", "Visit in 1 hour: {s}": "1 گھنٹے میں وزٹ: {s}", "Signed out after {0} minutes without activity": "{0} منٹ بغیر سرگرمی کے بعد سائن آؤٹ", "Settings sections": "ترتیبات کے حصے", "Recording settings": "ریکارڈنگ کی ترتیبات", "Version 2.2": "ورژن 2.2", "Installable app for Windows, Mac and the web": "Windows، Mac اور ویب کے لیے قابلِ تنصیب ایپ"}, "fr": {"Profile and account": "Profil et compte", "Language and region": "Langue et région", "Appearance": "Apparence", "Reminders and alerts": "Rappels et alertes", "Privacy and data": "Confidentialité et données", "Help and about": "Aide et à propos", "Recording options": "Options d'enregistrement", "Remove silences": "Supprimer les silences", "Pauses and thinking time are cut out when you stop, so only speech is kept.": "Les pauses et temps de réflexion sont coupés à l'arrêt ; seule la parole est conservée.", "Detect accents automatically": "Détecter les accents automatiquement", "Names each speaker's language and accent, and tunes the listener to it.": "Indique la langue et l'accent de chaque intervenant et adapte l'écoute.", "Audio quality": "Qualité audio", "High keeps every detail of the voice. Standard uses half the space.": "Haute garde chaque détail de la voix. Standard utilise moitié moins d'espace.", "High": "Haute", "Standard": "Standard", "Doctor and Patient keys": "Touches Médecin et Patient", "Press D or P while recording to switch who is speaking.": "Appuyez sur D ou P pendant l'enregistrement pour changer d'intervenant.", "Reminders": "Rappels", "24 hours before each visit": "24 heures avant chaque visite", "A reminder the day before every booked visit.": "Un rappel la veille de chaque visite réservée.", "1 hour before each visit": "1 heure avant chaque visite", "A second reminder shortly before the patient arrives.": "Un second rappel peu avant l'arrivée du patient.", "Reminder sound": "Son du rappel", "A short chime with each reminder.": "Un court carillon à chaque rappel.", "Test": "Tester", "Desktop notifications": "Notifications de bureau", "Show reminders even when RCGO is in the background.": "Afficher les rappels même quand RCGO est en arrière-plan.", "On. Reminders also appear outside the app.": "Activées. Les rappels apparaissent aussi hors de l'application.", "Blocked in this browser. Allow them from the address bar.": "Bloquées dans ce navigateur. Autorisez-les depuis la barre d'adresse.", "Turn on": "Activer", "On": "Activé", "Off": "Désactivé", "Display": "Affichage", "Layout density": "Densité de l'affichage", "Compact fits more on the screen.": "Compact affiche plus de contenu à l'écran.", "Comfortable": "Confortable", "Compact": "Compact", "Text size": "Taille du texte", "Small": "Petit", "Medium": "Moyen", "Large": "Grand", "Animations": "Animations", "Reduced turns off movement across the app.": "Réduites désactive les mouvements dans l'application.", "Full": "Complètes", "Reduced": "Réduites", "Security": "Sécurité", "Automatic sign-out": "Déconnexion automatique", "Signs you out when RCGO is left unattended. Never during a recording.": "Vous déconnecte quand RCGO est laissé sans surveillance. Jamais pendant un enregistrement.", "{0} min": "{0} min", "1 hour": "1 heure", "Your data": "Vos données", "Stored on this computer": "Stockées sur cet ordinateur", "Patient folders, recordings and settings stay in this browser.": "Dossiers, enregistrements et paramètres restent dans ce navigateur.", "Export all data": "Exporter toutes les données", "A file with every patient folder, visit and setting.": "Un fichier avec chaque dossier, visite et paramètre.", "Export": "Exporter", "Clear temporary files": "Effacer les fichiers temporaires", "Removes downloaded translations and cached app files. Patient data is kept.": "Supprime les traductions téléchargées et le cache. Les données patients sont conservées.", "Clear": "Effacer", "Region": "Région", "Default phone country": "Pays téléphonique par défaut", "Used first when you add a patient's number.": "Utilisé en premier pour le numéro d'un patient.", "About RCGO": "À propos de RCGO", "RCGO for clinics": "RCGO pour les cabinets", "Privacy": "Confidentialité", "Download": "Télécharger", "Turned on": "Activé", "Turned off": "Désactivé", "Export ready": "Export prêt", "Could not export": "Export impossible", "Temporary files cleared": "Fichiers temporaires effacés", "Desktop notifications are on": "Notifications de bureau activées", "Notifications were not allowed": "Notifications non autorisées", "Visit in 1 hour: {s}": "Visite dans 1 heure : {s}", "Signed out after {0} minutes without activity": "Déconnecté après {0} minutes d'inactivité", "Settings sections": "Sections des paramètres", "Recording settings": "Paramètres d'enregistrement", "Version 2.2": "Version 2.2", "Installable app for Windows, Mac and the web": "Application installable pour Windows, Mac et le web"}};for(const l in M){Object.assign(UI_BUILTIN[l],M[l]);}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null;}catch(e){}try{uiApply()}catch(e){}}})();
+
+/* ===== v23 pro motion ===== */
+;(function(){
+const PRO_T={ar:{"Live clinical scribe":"كاتب سريري مباشر","Live transcript":"نص مباشر","Arabic dialects and accents":"اللهجات واللكنات العربية","Coding and claims":"الترميز والمطالبات","Silence removed":"إزالة الصمت","Clinical documentation and revenue cycle":"التوثيق السريري ودورة الإيرادات"},
+ ur:{"Live clinical scribe":"براہِ راست طبی کاتب","Live transcript":"براہِ راست تحریر","Arabic dialects and accents":"عربی بولیاں اور لہجے","Coding and claims":"کوڈنگ اور کلیمز","Silence removed":"خاموشی ہٹا دی گئی","Clinical documentation and revenue cycle":"طبی دستاویزات اور ریونیو سائیکل"},
+ fr:{"Live clinical scribe":"Scribe clinique en direct","Live transcript":"Transcription en direct","Arabic dialects and accents":"Dialectes et accents arabes","Coding and claims":"Codage et demandes de remboursement","Silence removed":"Silences supprimés","Clinical documentation and revenue cycle":"Documentation clinique et cycle de revenus"}};
+try{for(const l in PRO_T){Object.assign(UI_BUILTIN[l],PRO_T[l])}Object.keys(PRO_T.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null}catch(e){}}}catch(e){}
+const reduce=()=>document.documentElement.classList.contains('nomotion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function shine(img){if(!img||!img.src||img.parentElement?.classList.contains('lgs'))return;const w=document.createElement('span');w.className='lgs';w.style.setProperty('--lgm',`url("${img.src}")`);img.replaceWith(w);w.appendChild(img)}
+function shineAll(){document.querySelectorAll('.rail .logo img,#auth .logo img,#auth .authmark img,#welcome .wlogo img').forEach(shine)}
+const IC={t:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>',
+ d:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+ c:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14l2 2 4-4"/></svg>',
+ s:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h3l2-6 3 12 3-9 2 3h5"/></svg>'};
+function enhanceAuth(){const a=document.querySelector('#auth .aur');if(!a||a.dataset.pro)return;a.dataset.pro='1';
+ const h1=a.querySelector('h1');if(h1){const lp=document.createElement('span');lp.className='livepill';lp.innerHTML='<i></i><span>Live clinical scribe</span>';h1.before(lp)}
+ const tk=a.querySelector('.ticker');if(tk){const wv=document.createElement('div');wv.className='wv';wv.setAttribute('aria-hidden','true');let h='';for(let i=0;i<56;i++)h+=`<b style="animation-delay:-${((i*137)%1200)/1000}s;animation-duration:${(0.8+((i*53)%70)/100).toFixed(2)}s"></b>`;wv.innerHTML=h;tk.after(wv);
+  const f=document.createElement('div');f.className='feats';f.innerHTML=[[IC.t,'Live transcript'],[IC.d,'Arabic dialects and accents'],[IC.c,'Coding and claims'],[IC.s,'Silence removed']].map(([i,t],k)=>`<span style="animation-delay:${(1.05+k*.09).toFixed(2)}s">${i}<span>${t}</span></span>`).join('');wv.after(f)}
+ const sp=document.createElement('div');sp.className='spot';a.prepend(sp);const cv=document.createElement('canvas');cv.className='aurfx';a.prepend(cv);
+ let mx=-1e4,my=-1e4;a.addEventListener('pointermove',e=>{const r=a.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top;sp.style.setProperty('--sx',(mx-280)+'px');sp.style.setProperty('--sy',(my-280)+'px')},{passive:true});
+ a.addEventListener('pointerleave',()=>{mx=my=-1e4});
+ const ctx=cv.getContext('2d');let W=0,H=0,P=[];const dpr=Math.min(2,devicePixelRatio||1);
+ function size(){W=a.clientWidth;H=a.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);const n=Math.round(Math.min(80,W*H/14000));P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.4+.5}))}
+ size();new ResizeObserver(size).observe(a);
+ function tick(){requestAnimationFrame(tick);if(a.offsetParent===null&&!a.getClientRects().length)return;if(document.hidden)return;ctx.clearRect(0,0,W,H);if(reduce()){return}
+  for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;const dx=p.x-mx,dy=p.y-my,d=Math.hypot(dx,dy);if(d<140){p.x+=dx/d*.6;p.y+=dy/d*.6}}
+  for(let i=0;i<P.length;i++){const p=P[i];for(let j=i+1;j<P.length;j++){const q=P[j];const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<130){ctx.strokeStyle=`rgba(140,185,255,${(1-d/130)*.16})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
+   ctx.fillStyle='rgba(170,210,255,.55)';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}}
+ requestAnimationFrame(tick)}
+function railPill(){const r=document.querySelector('.rail');if(!r)return;let p=r.querySelector('.rpill');if(!p){p=document.createElement('span');p.className='rpill';p.style.transition='none';r.prepend(p);requestAnimationFrame(()=>requestAnimationFrame(()=>p.style.transition=''))}
+ const c=r.querySelector('.nav[aria-current=page]');if(!c||!c.offsetParent){p.style.opacity=0;return}p.style.opacity=1;p.style.width=c.offsetWidth+'px';p.style.height=c.offsetHeight+'px';p.style.transform=`translate(${c.offsetLeft}px,${c.offsetTop}px)`}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const t=e.target;t.classList.add('in');io.unobserve(t);setTimeout(()=>t.classList.remove('rv','in'),1100)}}),{rootMargin:'0px 0px -5% 0px'});
+function reveal(root){if(reduce())return;root.querySelectorAll('.card:not([data-rv])').forEach(c=>{c.dataset.rv='1';const b=c.getBoundingClientRect();if(b.height&&b.top>innerHeight*.98){c.classList.add('rv');io.observe(c)}})}
+let decoT=0;
+function decoratePage(){const pg=document.getElementById('page');if(!pg)return;
+ pg.querySelectorAll('.hero').forEach(h=>{if(h.querySelector('.herowm'))return;h.insertAdjacentHTML('afterbegin',`<span class="herolight" aria-hidden="true"></span><span class="herogrid" aria-hidden="true"></span><img class="herowm" src="${LOGO_MARK}" alt="" aria-hidden="true">`)});
+ if(pg.children.length&&pg.lastElementChild?.className!=='pgfoot'){pg.querySelector('.pgfoot')?.remove();const f=document.createElement('div');f.className='pgfoot';f.innerHTML=`<img src="${LOGO_FULL}" alt="RCGO" data-noi18n><span>Clinical documentation and revenue cycle</span>`;pg.appendChild(f);try{uiApply(f)}catch(e){}}
+ reveal(pg)}
+const pgEl=document.getElementById('page');if(pgEl)new MutationObserver(()=>{clearTimeout(decoT);decoT=setTimeout(decoratePage,40)}).observe(pgEl,{childList:true});
+const _go23=go;go=function(){const r=_go23.apply(this,arguments);requestAnimationFrame(()=>{railPill();decoratePage()});setTimeout(railPill,420);return r};
+/* card spotlight + magnetic buttons */
+let raf=0,last=null;document.addEventListener('pointermove',e=>{last=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const ev=last;const t=ev.target;if(!t||!t.closest)return;
+ const c=t.closest('.card');if(c){const r=c.getBoundingClientRect();c.style.setProperty('--mx',(ev.clientX-r.left)+'px');c.style.setProperty('--my',(ev.clientY-r.top)+'px')}
+ const m=t.closest('.start,.btn.coral,#auth .authcard .btn:not(.ghost)');if(m&&!reduce()){const r=m.getBoundingClientRect();m.style.setProperty('--tx',((ev.clientX-r.left-r.width/2)*.12).toFixed(1)+'px');m.style.setProperty('--ty',((ev.clientY-r.top-r.height/2)*.22).toFixed(1)+'px')}})},{passive:true});
+document.addEventListener('pointerout',e=>{const t=e.target;if(!t||!t.closest)return;const c=t.closest('.card');if(c&&!c.contains(e.relatedTarget)){c.style.removeProperty('--mx');c.style.removeProperty('--my')}const m=t.closest('.start,.btn');if(m&&!m.contains(e.relatedTarget)){m.style.removeProperty('--tx');m.style.removeProperty('--ty')}},{passive:true});
+/* sticky glass top bar */
+function onScroll(){const top=document.querySelector('.content>.top');if(!top)return;const ct=document.querySelector('.content');top.classList.toggle('scrolled',(scrollY||document.documentElement.scrollTop||0)>8||(ct&&ct.scrollTop>8))}
+addEventListener('scroll',onScroll,{passive:true});document.addEventListener('scroll',onScroll,{passive:true,capture:true});
+/* welcome logo */
+const wc=document.querySelector('#welcome .wcard');if(wc&&!wc.querySelector('.wlogo'))wc.insertAdjacentHTML('afterbegin',`<div class="wlogo" data-noi18n><img src="${LOGO_FULL}" alt="RCGO"></div>`);
+function init(){enhanceAuth();shineAll();railPill();decoratePage();try{uiApply()}catch(e){}}
+init();setTimeout(init,400);setTimeout(shineAll,1500);
+const rl=document.querySelector('.rail');if(rl){new ResizeObserver(()=>railPill()).observe(rl)}addEventListener('resize',railPill);
+window.__railPill=railPill;
+})();
 }
 </script>
+<style id="pro23">
+/* ===== v23 PRO LAYER ===== */
+html:root{--ease:cubic-bezier(.22,1,.36,1);--ease2:cubic-bezier(.65,0,.35,1);--spring2:cubic-bezier(.3,1.25,.45,1);--coral:#e5484d}
+html:root[data-accent]{--bg:light-dark(#f4f6fa,#070b13);--card:light-dark(#ffffff,#0d131f);--ink:light-dark(#0b1424,#e9eef6);--mute:light-dark(#5a667a,#95a1b5);--line:light-dark(#e2e7ef,#1a2332);--soft:light-dark(#eff3f8,#121a28);
+ --sh:0 1px 1px rgba(16,24,40,.035),0 2px 6px -2px rgba(16,24,40,.06),0 14px 34px -16px rgba(16,24,40,.16)}
+html:root[data-accent=forest]{--deep:#0a1830;--deep3:#050d1c;--deep2:#1d5bd0;--teal:light-dark(#1a6b4b,#55d6a4);--hl:light-dark(#dcefe6,#123a2c);--glow:#58dcaa;--g1:#0c2550;--g2:#1a4fae;--g3:#1d8b68}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(1200px 620px at 105% -12%,color-mix(in srgb,var(--g2) 8%,transparent),transparent 62%),radial-gradient(900px 520px at -12% 112%,color-mix(in srgb,var(--g3) 6%,transparent),transparent 60%),var(--bg);background-attachment:fixed}
+::selection{background:color-mix(in srgb,var(--deep2) 22%,transparent)}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mute) 35%,transparent) transparent}
+
+/* ---- buttons ---- */
+.btn{position:relative;overflow:hidden;isolation:isolate;translate:var(--tx,0) var(--ty,0);transition:translate .6s var(--spring2),transform .35s var(--spring2),box-shadow .35s var(--ease),filter .25s,background-color .25s}
+.btn:not(.ghost){background:linear-gradient(180deg,color-mix(in srgb,var(--deep2) 86%,#fff),var(--deep2));box-shadow:inset 0 1px 0 #ffffff2e,0 1px 2px #0b142433,0 10px 22px -12px color-mix(in srgb,var(--deep2) 80%,transparent)}
+.btn.coral,.start{background:linear-gradient(180deg,#f0605f,#d93c42)!important;box-shadow:inset 0 1px 0 #ffffff40,0 12px 26px -12px #d93c42cc!important}
+.btn:not(.ghost)::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,#ffffff40 50%,transparent 70%);transform:translateX(-120%);transition:transform .9s var(--ease)}
+.btn:not(.ghost):hover::before{transform:translateX(120%)}
+.btn:hover{filter:none;transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.97);transition-duration:.12s}
+.btn.ghost{transition:background .25s,border-color .25s,transform .35s var(--spring2),box-shadow .3s}
+.btn.ghost:hover{border-color:color-mix(in srgb,var(--deep2) 35%,var(--line));box-shadow:0 6px 18px -12px #0b142455}
+
+/* ---- inputs ---- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{transition:border-color .25s var(--ease),box-shadow .3s var(--ease),background-color .25s}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):focus,select:focus,textarea:focus{outline:none;border-color:var(--deep2)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--deep2) 15%,transparent)!important}
+
+/* ---- cards: spotlight & hover ---- */
+.card{background-image:radial-gradient(520px circle at var(--mx,-999px) var(--my,-999px),color-mix(in srgb,var(--deep2) 6%,transparent),transparent 42%);transition:transform .5s var(--ease),box-shadow .5s var(--ease),border-color .35s}
+.card:hover{border-color:color-mix(in srgb,var(--deep2) 22%,var(--line));box-shadow:0 1px 1px rgba(16,24,40,.04),0 22px 44px -22px rgba(16,24,40,.22)}
+
+/* ---- rail ---- */
+.rail{background:radial-gradient(520px 380px at -10% -5%,color-mix(in srgb,var(--g2) 32%,transparent),transparent 70%),radial-gradient(460px 340px at 110% 105%,color-mix(in srgb,var(--g3) 22%,transparent),transparent 70%),linear-gradient(180deg,var(--deep),var(--deep3))!important;border-inline-end:1px solid #ffffff0d}
+.rail .nav{--nc:#8db7ff;color:#c3cee0;z-index:1;transition:color .3s var(--ease),background .3s}
+.rail .nav svg{color:#9fb3d1}
+.rail .nav:hover{background:#ffffff0a}
+.rail .nav[aria-current=page]{background:transparent!important;color:#fff}
+.rail .nav[aria-current=page] svg{color:#fff;filter:drop-shadow(0 0 10px #6ea8ffaa)}
+.rail .nav[aria-current=page]::before{display:none!important}
+.rail .rpill{position:absolute;left:0;top:0;border-radius:12px;pointer-events:none;z-index:0;background:linear-gradient(90deg,#ffffff24,#ffffff0a);border:1px solid #ffffff17;box-shadow:inset 0 1px 0 #ffffff1c,0 10px 26px -12px #000c;transition:transform .6s var(--spring2),width .45s var(--ease),height .45s var(--ease),opacity .3s}
+.rail .rpill::before{content:"";position:absolute;inset-inline-start:-1px;top:22%;bottom:22%;width:3px;border-radius:3px;background:linear-gradient(180deg,#6ea8ff,#58dcaa);box-shadow:0 0 14px #6ea8ff}
+@media (max-width:900px){.rail .rpill::before{inset:auto 30% -1px 30%;width:auto;height:3px;top:auto}}
+.rail .rgrp{letter-spacing:.14em;opacity:.55}
+.rail .me{background:#ffffff0c;border:1px solid #ffffff12;backdrop-filter:blur(8px)}
+
+/* ---- logo shine ---- */
+.lgs{position:relative;display:inline-block;line-height:0}
+.lgs::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffffd9 50%,transparent 65%);background-size:260% 100%;background-position:120% 0;-webkit-mask:var(--lgm) center/contain no-repeat;mask:var(--lgm) center/contain no-repeat;animation:lgsw 7s 1.2s var(--ease) infinite;pointer-events:none}
+.lgs:hover::after{animation:lgsw 1.4s var(--ease)}
+@keyframes lgsw{0%{background-position:120% 0}18%,100%{background-position:-60% 0}}
+
+/* ---- top bar ---- */
+.content>.top{position:sticky;top:0;z-index:25;transition:background .35s var(--ease),box-shadow .35s,padding .35s var(--ease)}
+.content>.top.scrolled{background:color-mix(in srgb,var(--bg) 76%,transparent);backdrop-filter:saturate(1.5) blur(16px);-webkit-backdrop-filter:saturate(1.5) blur(16px);box-shadow:0 1px 0 var(--line),0 10px 30px -24px #0b142466;padding-top:12px;padding-bottom:12px}
+.top h2{background:none!important;color:var(--ink)!important;-webkit-text-fill-color:currentColor;display:flex;align-items:center;gap:12px}
+.top h2::before{content:"";width:6px;height:24px;border-radius:4px;background:linear-gradient(180deg,var(--deep2),var(--g3));box-shadow:0 4px 14px -4px var(--deep2);flex:none}
+
+/* ---- hero ---- */
+.hero{background:radial-gradient(700px 380px at 105% -10%,color-mix(in srgb,var(--g3) 55%,transparent),transparent 60%),radial-gradient(640px 420px at -5% 125%,color-mix(in srgb,var(--g2) 65%,transparent),transparent 62%),linear-gradient(125deg,var(--deep) 0%,var(--g1) 48%,var(--g2) 100%)!important;box-shadow:0 30px 60px -34px color-mix(in srgb,var(--g1) 90%,transparent),inset 0 1px 0 #ffffff1a;isolation:isolate}
+.hero .herowm{position:absolute;inset-inline-end:-50px;bottom:-80px;height:340px;width:auto;opacity:.07;filter:brightness(0) invert(1);pointer-events:none;z-index:-1;animation:wmf 14s ease-in-out infinite alternate}
+.hero .herogrid{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:38px 38px;-webkit-mask:radial-gradient(ellipse at 30% 30%,#000,transparent 70%);mask:radial-gradient(ellipse at 30% 30%,#000,transparent 70%);animation:gpan 40s linear infinite}
+.hero .herolight{position:absolute;inset:-50%;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 60%,#ffffff12 70%,transparent 80%);animation:spin 22s linear infinite}
+@keyframes wmf{to{transform:translateY(-14px) rotate(-3deg)}}
+@keyframes gpan{to{background-position:380px 380px}}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+/* ---- page transitions ---- */
+.rail{view-transition-name:rail}
+::view-transition-group(rail){animation:none}
+@keyframes pvIn{from{opacity:0;transform:translateY(16px) scale(.992);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pvOut{to{opacity:0;transform:translateY(-10px) scale(.996);filter:blur(6px)}}
+html:root::view-transition-old(root){animation:pvOut .3s var(--ease2) both}
+html:root::view-transition-new(root){animation:pvIn .6s var(--ease) both}
+html:root[data-dir]::view-transition-old(root){animation:pvOut .3s var(--ease2) both}
+html:root[data-dir]::view-transition-new(root){animation:pvIn .6s var(--ease) both}
+
+/* ---- scroll reveal ---- */
+.rv{opacity:0;transform:translateY(26px) scale(.99);filter:blur(5px)}
+.rv.in{opacity:1;transform:none;filter:none;transition:opacity .8s var(--ease),transform .9s var(--ease),filter .8s var(--ease)}
+
+/* ---- dialog & toast ---- */
+#dlg[open]{animation:dlgIn .55s var(--spring2) both}
+#dlg::backdrop{background:rgba(6,12,24,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:bdIn .35s var(--ease) both}
+@keyframes dlgIn{from{opacity:0;transform:translateY(18px) scale(.96);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes bdIn{from{opacity:0}}
+.toast{background:color-mix(in srgb,#0b1424 88%,transparent)!important;color:#eef3fa!important;backdrop-filter:blur(14px);border:1px solid #ffffff1a;box-shadow:0 20px 40px -18px #0009;border-radius:14px!important;transition:transform .6s var(--spring2),opacity .4s var(--ease)!important}
+
+/* ---- page footer brand ---- */
+.pgfoot{display:flex;align-items:center;justify-content:center;gap:10px;margin:34px 0 8px;color:var(--mute);font-size:12.5px;opacity:.8}
+.pgfoot img{height:18px;width:auto;opacity:.85}
+
+/* ---- splash ---- */
+#splash{background:radial-gradient(900px 560px at 50% 42%,#123366,#081428 58%,#040a16)!important;overflow:hidden}
+#splash::before{content:"";position:absolute;inset:-30%;background:conic-gradient(from 0deg,transparent,#2a6fdb40,transparent 30%,#2f8f5b40,transparent 60%);filter:blur(70px);animation:spin 9s linear infinite}
+#splash .spw{position:relative;display:grid;place-items:center;gap:18px}
+#splash .spw img{width:min(340px,62vw)!important;height:auto;animation:spIn 1.2s var(--ease) both!important}
+#splash .spl{position:relative;display:inline-block;line-height:0}
+#splash .spsh{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#fff 50%,transparent 65%);background-size:260% 100%;background-position:120% 0;-webkit-mask:var(--lgm) center/contain no-repeat;mask:var(--lgm) center/contain no-repeat;animation:spSh 1.2s .7s var(--ease) both}
+#splash small{color:#a9bddb;letter-spacing:.32em;text-transform:uppercase;font-size:11px;animation:spTx .9s .6s var(--ease) both}
+#splash i{background:#ffffff1a!important;bottom:18%!important}
+#splash i::after{background:linear-gradient(90deg,#4f8dff,#58dcaa)!important}
+#splash.out{opacity:0;transform:scale(1.06);filter:blur(10px);transition:opacity .6s var(--ease),transform .7s var(--ease),filter .6s,visibility .7s!important}
+@keyframes spIn{from{opacity:0;transform:scale(.82);filter:blur(14px)}to{opacity:1;transform:none;filter:none}}
+@keyframes spSh{from{background-position:120% 0}to{background-position:-60% 0}}
+@keyframes spTx{from{opacity:0;letter-spacing:.7em}to{opacity:1}}
+
+/* ---- AUTH (welcome / sign in) ---- */
+#auth{background:var(--bg)}
+#auth .aur{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(900px 620px at 10% 0%,#1a4fae66,transparent 60%),radial-gradient(820px 620px at 95% 105%,#1d8b6866,transparent 62%),linear-gradient(160deg,#060f20,#0a1a33 50%,#071d34)!important}
+#auth .aur::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:46px 46px;-webkit-mask:radial-gradient(ellipse 70% 60% at 40% 45%,#000 25%,transparent 80%);mask:radial-gradient(ellipse 70% 60% at 40% 45%,#000 25%,transparent 80%);animation:gpan 50s linear infinite}
+#auth .aur::after{content:"";position:absolute;inset:-45%;z-index:-2;background:conic-gradient(from 0deg at 50% 50%,transparent,#2a6fdb30,transparent 28%,#2f8f5b30,transparent 58%,#1e93bd28,transparent 85%);filter:blur(70px);animation:spin 46s linear infinite}
+#auth .aur .blob{opacity:.5;mix-blend-mode:screen}
+#auth .aur canvas.aurfx{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#auth .aur .spot{position:absolute;width:560px;height:560px;border-radius:50%;left:0;top:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#6ea8ff22,transparent 65%);transform:translate(var(--sx,-999px),var(--sy,-999px));transition:transform .9s var(--ease)}
+#auth .aur h1{background:linear-gradient(100deg,#ffffff 0%,#dbe7ff 45%,#9fe8c8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:h1in 1.3s .2s var(--ease) both;text-wrap:balance}
+#auth .aur h1+p{animation:fup .9s .55s var(--ease) both;color:#b9c7dc}
+#auth .aur .ticker{background:#ffffff0d!important;border:1px solid #ffffff1f!important;backdrop-filter:blur(14px);box-shadow:0 20px 50px -24px #000c,inset 0 1px 0 #ffffff14;animation:fup .9s .75s var(--ease) both}
+#auth .livepill{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 10px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff22;color:#d8e6ff;font-size:13px;font-weight:600;letter-spacing:.02em;margin-bottom:22px;backdrop-filter:blur(10px);animation:fup .8s .1s var(--ease) both}
+#auth .livepill i{width:8px;height:8px;border-radius:50%;background:#58dcaa;box-shadow:0 0 0 0 #58dcaa;animation:lpulse 1.8s ease-out infinite}
+@keyframes lpulse{0%{box-shadow:0 0 0 0 #58dcaa99}100%{box-shadow:0 0 0 10px #58dcaa00}}
+#auth .wv{display:flex;align-items:center;gap:3px;height:36px;margin:22px 0 0;animation:fup .9s .9s var(--ease) both}
+#auth .wv b{flex:none;width:3px;border-radius:3px;background:linear-gradient(180deg,#7fb2ff,#58dcaa);height:20%;animation:wvb 1.2s ease-in-out infinite alternate;opacity:.85}
+@keyframes wvb{to{height:100%}}
+#auth .feats{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+#auth .feats>span{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;background:#ffffff0b;border:1px solid #ffffff1a;color:#d4e0f2;font-size:13.5px;backdrop-filter:blur(10px);animation:fup .8s var(--ease) both;transition:transform .4s var(--spring2),background .3s,border-color .3s}
+#auth .feats>span:hover{transform:translateY(-3px);background:#ffffff14;border-color:#ffffff33}
+#auth .feats svg{color:#7fd8b4;flex:none}
+#auth .authside{position:relative;background:radial-gradient(700px 500px at 100% 0%,color-mix(in srgb,var(--g2) 9%,transparent),transparent 60%),radial-gradient(600px 460px at 0% 100%,color-mix(in srgb,var(--g3) 8%,transparent),transparent 60%),var(--bg)}
+#auth .authside::before{content:"";position:absolute;inset:0;background-image:radial-gradient(color-mix(in srgb,var(--mute) 22%,transparent) 1px,transparent 1px);background-size:22px 22px;-webkit-mask:radial-gradient(ellipse at 50% 40%,#000 10%,transparent 70%);mask:radial-gradient(ellipse at 50% 40%,#000 10%,transparent 70%);pointer-events:none;opacity:.6}
+#auth .authcard{position:relative;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:28px;padding:clamp(26px,3.4vw,44px);box-shadow:0 1px 1px #0b14240a,0 40px 90px -40px #0b142459;animation:cardIn 1s .25s var(--ease) both}
+#auth .authcard::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(140deg,color-mix(in srgb,var(--deep2) 55%,transparent),transparent 35%,transparent 65%,color-mix(in srgb,var(--g3) 55%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+#auth .authcard #pane .pane>*{animation:fup .7s var(--ease) both}
+#auth .authcard #pane .pane>*:nth-child(2){animation-delay:.06s}#auth .authcard #pane .pane>*:nth-child(3){animation-delay:.12s}#auth .authcard #pane .pane>*:nth-child(4){animation-delay:.18s}#auth .authcard #pane .pane>*:nth-child(5){animation-delay:.24s}#auth .authcard #pane .pane>*:nth-child(6){animation-delay:.3s}#auth .authcard #pane .pane>*:nth-child(n+7){animation-delay:.36s}
+#auth .authmark img{height:72px!important;filter:drop-shadow(0 10px 24px #1a4fae30)}
+#auth .aur .logo img{filter:drop-shadow(0 6px 20px #0008)}
+@keyframes h1in{from{opacity:0;transform:translateY(22px);filter:blur(10px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;filter:none;clip-path:inset(0 0 -20% 0)}}
+@keyframes fup{from{opacity:0;transform:translateY(16px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(26px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+
+/* ---- welcome (after sign-up) ---- */
+#welcome{background:radial-gradient(900px 620px at 10% 0%,#1a4fae55,transparent 60%),radial-gradient(820px 620px at 95% 105%,#1d8b6855,transparent 62%),linear-gradient(160deg,#060f20,#0a1a33 50%,#071d34)!important}
+#welcome .wcard{background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(20px);border-radius:28px;box-shadow:0 50px 100px -40px #000c}
+#welcome .wlogo{display:flex;justify-content:center;margin:0 0 8px}
+#welcome .wlogo img{height:46px;width:auto;animation:spIn 1s var(--ease) both}
+
+/* ---- motion off ---- */
+html.nomotion .rv{opacity:1;transform:none;filter:none}
+html.nomotion .lgs::after,html.nomotion #auth .aur::after,html.nomotion #auth .aur::before{animation:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;filter:none}.lgs::after,#auth .aur::after,#auth .aur::before,.hero .herolight,.hero .herogrid,#auth .wv b{animation:none}}
+
+.start{translate:var(--tx,0) var(--ty,0);transition:translate .6s var(--spring2),transform .3s var(--ease),box-shadow .3s}
+
+
+.btn.gbtn{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px #0b14240f!important}
+.btn.gbtn::before{background:linear-gradient(110deg,transparent 30%,color-mix(in srgb,var(--deep2) 10%,transparent) 50%,transparent 70%)}
+.btn.gbtn:hover{border-color:color-mix(in srgb,var(--deep2) 40%,var(--line))!important;box-shadow:0 8px 22px -14px #1d5bd080!important}
+#auth .b3{background:#2a6fdb!important;opacity:.14!important}
+#auth .floatw{opacity:.55}
+
+.content>.top.scrolled{border-image:conic-gradient(color-mix(in srgb,var(--bg) 76%,transparent) 0 0) fill 0//0 clamp(16px,3vw,36px)}
+.stat .ic{right:auto!important;inset-inline-end:16px}
+.stat .k{padding-inline-end:50px}
+.stat:hover{transform:translateY(-3px)}
+.stat .ic{transition:transform .5s var(--spring2)}.stat:hover .ic{transform:scale(1.08) rotate(-6deg)}
+@media (max-width:600px){.top h2::before{display:none}.top h2{font-size:21px}}
+.rail{z-index:30}
+</style>
 </body>
 </html>
