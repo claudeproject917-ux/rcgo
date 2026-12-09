@@ -1770,6 +1770,48 @@ const trimNote=c=>{if(c>=1)toast('Silences removed: '+mmss(c)+' of quiet was cut
 const _scribeT=scribe;scribe=async function(blob,dur){const tr=await trimSilence(blob);if(!tr)return _scribeT(blob,dur);remapLive(tr.tmap);trimNote(tr.cut);return _scribeT(tr.blob,tr.dur)};
 const _saveBasicT=saveBasic;saveBasic=async function(dur,blob){const tr=await trimSilence(blob);if(!tr)return _saveBasicT(dur,blob);remapLive(tr.tmap);trimNote(tr.cut);return _saveBasicT(tr.dur,tr.blob)};
 const _processT=process;process=async function(raw,opt={}){if(opt&&opt.blob&&!opt.blob.__t&&!opt.segs){const tr=await trimSilence(opt.blob);if(tr){remapLive(tr.tmap);trimNote(tr.cut);opt={...opt,blob:tr.blob,duration:tr.dur}}}return _processT(raw,opt)};
+
+/* ================= seek bar: drag, tap or use the arrow keys ================= */
+(function(){const c=document.createElement('style');c.textContent='.track{touch-action:none;transition:height .15s}.track::before{content:"";position:absolute;left:-8px;right:-8px;top:-12px;bottom:-12px}.track:hover,.track.drag{height:8px}.track b{cursor:grab;transition:transform .15s}.track.drag b{cursor:grabbing;transform:translate(-50%,-50%) scale(1.25)}.track:focus-visible{outline:2px solid #3fd1c6;outline-offset:6px}';document.head.appendChild(c)})();
+document.addEventListener('pointerdown',e=>{const tr=e.target.closest('#track');if(!tr||!R)return;e.preventDefault();
+ const f=ev=>{const r=tr.getBoundingClientRect();seekFrac(Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width)))};f(e);tr.classList.add('drag');
+ try{tr.setPointerCapture(e.pointerId)}catch{}const mv=ev=>f(ev);const up=()=>{tr.classList.remove('drag');tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up)};
+ tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up)});
+document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.closest('#track');if(!tr||!R)return;
+ if(R.mode==='audio'){const d=pDur();const step=e.key==='ArrowLeft'?-5:e.key==='ArrowRight'?5:e.key==='Home'?-1e9:e.key==='End'?1e9:0;if(!step)return;e.preventDefault();seekFrac(Math.max(0,Math.min(d,R.audio.currentTime+step))/d)}});
+new MutationObserver(()=>{const tr=document.getElementById('track');if(tr&&!tr.hasAttribute('tabindex'))tr.setAttribute('tabindex','0')}).observe(document.body,{childList:true,subtree:true});
+
+/* ================= accents: recognise the Arabic dialect of each speaker ================= */
+const DIA={
+ egy:{name:'Egyptian',code:'ar-EG',w:['عايز','عاوز','عايزه','عاوزه','دلوقتي','دلوقت','كده','كدا','ازيك','ازاي','ايه','مش','بتاع','بتاعي','بتاعتي','اوي','خالص','النهارده','امبارح','فين','حاجه','بقالي','ماشي','اهو','عشان','زي','بيوجعني','يا دكتور','ازايك','لسه','مفيش','بردو','كمان','دي','ده']},
+ gulf:{name:'Gulf',code:'ar-SA',w:['الحين','وايد','شلون','ابغى','ابغي','يبغى','تبغى','مب','حيل','زين','شفيك','عسى','هني','واجد','يعورني','يعورني','ودي','اشوي','شوي','ترا','ترى','مره','حق','عاد','يمه','صج']},
+ lev:{name:'Levantine',code:'ar-LB',w:['شو','هلق','هلا','هلأ','كتير','بدي','بدك','بده','منيح','منيحه','هيك','وين','كيفك','هون','هونيك','لسا','عم','مبارح','شي','ليك','تبعي','تبعك','قديش','بوجعني','كمان','يعني','حكيم']},
+ irq:{name:'Iraqi',code:'ar-IQ',w:['شكو','اكو','ماكو','هوايه','هواية','شلونك','جان','اريد','اكدر','شكد','هسه','هسة','گلبي','كلش','شنو','ويا','دا','اكلك','يوجعني','زين','عيوني','بلكي']},
+ mag:{name:'Maghrebi',code:'ar-MA',w:['واش','بزاف','دابا','كيفاش','علاش','شحال','مزيان','ديال','ديالي','بغيت','خويا','راني','راك','كاين','ماكاينش','شنو','فاش','غادي','هادشي','واخا','صافي','كنحس','كيضرني']},
+ msa:{name:'Standard',code:'ar-JO',w:['سوف','لقد','ماذا','لماذا','الذي','التي','ليس','يوجد','منذ','أشعر','اشعر','أعاني','اعاني','هل','حيث','إن','لكن','أيضا','ايضا','جدا','لدي','لديك','هذه','ذلك']}};
+const arNorm=t=>String(t||'').replace(/[ً-ْـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
+const DIAN={};for(const k in DIA)DIAN[k]=new Set(DIA[k].w.map(arNorm));
+function dialectScores(text){const toks=arNorm(text).split(/[^؀-ۿ]+/).filter(Boolean);const sc={};for(const k in DIAN){let n=0;for(const t of toks){if(DIAN[k].has(t)||(t.length>3&&t.startsWith('و')&&DIAN[k].has(t.slice(1)))||(t.length>3&&t.startsWith('ب')&&k==='egy'&&/^بي|^بت|^بن/.test(t)))n++}sc[k]=n}return sc}
+function detectDialect(text){if(!/[؀-ۿ]/.test(text||''))return null;const sc=dialectScores(text);
+ const dial=['egy','gulf','lev','irq','mag'].sort((a,b)=>sc[b]-sc[a]);const top=dial[0],second=dial[1];
+ if(sc[top]>=1&&sc[top]>sc[second]&&sc[top]>=sc.msa*.5)return {k:top,...DIA[top],score:sc[top]-sc[second]};
+ if(sc.msa>=2&&sc[top]===0)return {k:'msa',...DIA.msa,score:sc.msa};return null}
+const dialLabel=d=>d?(d.k==='msa'?'Standard Arabic':d.name+' Arabic'):'Arabic';
+/* live: show each speaker's accent and tune the recogniser to it */
+const ACC={doctor:'',patient:''};
+function liveAccent(items,roleFn){const by={doctor:'',patient:''};items.forEach(l=>{const r=roleFn(l)==='patient'?'patient':'doctor';by[r]+=' '+l.text});
+ const parts=[];for(const r of ['doctor','patient']){const d=detectDialect(by[r]);ACC[r]=d;if(d)parts.push((r==='patient'?'Patient':'Doctor')+': '+dialLabel(d))}
+ const el=$('#rlang');if(el&&parts.length)el.textContent='Accent · '+parts.join(' · ');
+ const cur=ACC[RT.role];if(cur&&cur.score>=2&&typeof srec!=='undefined'&&srec&&curLang.startsWith('ar')&&curLang!==cur.code){curLang=cur.code;try{paintLangs()}catch{}srOn=false;try{srec.stop()}catch{}setTimeout(()=>{if(rec)srStart()},250);$('#lhint').textContent='Accent recognised: '+dialLabel(cur)+'. Listening for it now.'}}
+let _accN=-1,_accM=-1;
+const _paintLiveA=paintLive;paintLive=function(){_paintLiveA();if(lines.length!==_accN){_accN=lines.length;if(lines.length)liveAccent(lines,roleOf)}};
+const _rtPaintA=rtPaint;rtPaint=function(){_rtPaintA();if(RT.lines.length!==_accM){_accM=RT.lines.length;if(RT.lines.length)liveAccent(RT.lines,l=>l.role||roleAt(l.at||0))}};
+/* saved visits: label every Arabic turn with the speaker's dialect */
+const _savePatientA=savePatient;savePatient=async function(p){try{(p.recs||[]).forEach(rc=>{if(rc.__acc)return;const by={};(rc.turns||[]).forEach(t=>{if(/[؀-ۿ]/.test(t.original||''))by[t.role]=(by[t.role]||'')+' '+t.original});
+ const dd={};for(const r in by)dd[r]=detectDialect(by[r]);let ch=false;
+ (rc.turns||[]).forEach(t=>{if(!/[؀-ۿ]/.test(t.original||''))return;const own=detectDialect(t.original),d=(own&&own.score>=1?own:null)||dd[t.role];if(d&&(!t.dialect||/^(arabic|ar|ara|arabic · standard)?$/i.test(t.dialect.trim()))){t.dialect=dialLabel(d);t.lang='ar';ch=true}});
+ if(ch){const c={};rc.turns.forEach(t=>{if(t.dialect)c[t.dialect]=(c[t.dialect]||0)+1});const n=Object.values(c).reduce((a,b)=>a+b,0)||1;rc.languages=Object.entries(c).map(([label,v])=>({label,share:v/n}))}rc.__acc=1})}catch{}
+ return _savePatientA(p)};
 }
 </script>
 </body>
