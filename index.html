@@ -1019,7 +1019,7 @@ async function startMic(){
  }catch{toast('The microphone is not available');closeStage()}}
 const KEYTERMS=['CBC','CRP','HbA1c','ECG','ultrasound','metformin','Glucophage','Panadol','Doliprane','Augmentin','Concor','amlodipine','salbutamol','Ventolin','nebulizer','ciprofloxacin','right iliac fossa','rebound tenderness','papilledema','dorsalis pedis'];
 async function scribe(blob,dur){rec=false;clearInterval(tk);steps(0);
- const send=async terms=>{const f=new FormData();f.append('model_id','scribe_v2');f.append('file',blob,'consultation.webm');f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
+ const send=async terms=>{const f=new FormData();f.append('model_id','scribe_v2');f.append('file',blob,'consultation.'+(/wav/.test(blob.type)?'wav':'webm'));f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
   return sttFetch(f)};
  try{let r=await send(true);if(!r.ok&&r.status<500)r=await send(false);const j=await r.json();if(!r.ok)throw new Error(j.detail?.message||'Transcription failed');
   const segs=[];let c=null;for(const w of j.words||[]){if(w.type!=='word')continue;if(!c||c.s!==w.speaker_id){c={s:w.speaker_id||'speaker_0',words:[]};segs.push(c)}c.words.push({w:w.text,s:w.start,e:w.end})}
@@ -1616,7 +1616,7 @@ const _rtStart2=rtStart;rtStart=async function(){RT.roles=[{t:0,role:'doctor'}];
  const push=RT.lines.push.bind(RT.lines);RT.lines.push=(...a)=>{a.forEach(l=>l.role=l.role||RT.role);return push(...a)}};
 const roleAt=t=>{let r='doctor';for(const x of RT.roles){if(x.t<=t+0.15)r=x.role;else break}return r};
 scribe=async function(blob,dur){rec=false;clearInterval(tk);steps(0);const roles=RT.roles.slice();const used=roles.some(x=>x.role==='patient');
- const send=async terms=>{const f=new FormData();f.append('model_id','scribe_v2');f.append('file',blob,'consultation.webm');f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
+ const send=async terms=>{const f=new FormData();f.append('model_id','scribe_v2');f.append('file',blob,'consultation.'+(/wav/.test(blob.type)?'wav':'webm'));f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
   return sttFetch(f)};
  try{let r=await send(true);if(!r.ok&&r.status<500)r=await send(false);const j=await r.json();if(!r.ok)throw new Error(j.detail?.message||'Transcription failed');
   const segs=[];let c=null;for(const w of j.words||[]){if(w.type!=='word')continue;const who=used?roleAt(w.start):(w.speaker_id||'speaker_0');if(!c||c.s!==who){c={s:who,words:[]};segs.push(c)}c.words.push({w:w.text,s:w.start,e:w.end})}
@@ -1739,6 +1739,37 @@ paintLive=function(){if(_plRaf)return;_plRaf=requestAnimationFrame(()=>{_plRaf=0
  liveSync(box,lines.map(l=>`<p class="ln rtin" lang="${langBy(l.lang).script}" dir="auto"><small>${chipH(roleOf(l))}${mmss(l.at)} · ${esc(langBy(l.lang).label)}</small>${esc(l.text)}</p>`),
   partial?`<p class="ln part" lang="${langBy(curLang).script}" dir="auto"><small>${chipH(RT.role)}</small>${esc(partial)}<span class="rtcar"></span></p>`:'',EMPTY_LIVE)})};
 const _closeStageQ=closeStage;closeStage=function(){const b=$('#ltext');if(b){b.__e=null;b.__h=null;b.__p=null}return _closeStageQ()};
+
+/* ================= keep only the speech: silences are cut out when the recording stops ================= */
+async function trimSilence(blob){
+ if(!blob||blob.__t)return null;
+ const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
+ let buf;try{buf=await new AC(1,1,48000).decodeAudioData(await blob.arrayBuffer())}catch{return null}
+ const sr=buf.sampleRate,x=buf.getChannelData(0),F=Math.round(sr*.02),nF=Math.floor(x.length/F);if(nF<10)return null;
+ const rms=new Float32Array(nF);for(let f=0;f<nF;f++){let a=0;for(let k=f*F;k<(f+1)*F;k++)a+=x[k]*x[k];rms[f]=Math.sqrt(a/F)}
+ const so=Array.from(rms).sort((a,b)=>a-b),floor=so[Math.floor(nF*.15)],p90=so[Math.floor(nF*.9)];
+ const thr=Math.max(floor*2.5,floor+(p90-floor)*.12,.002);
+ const segs=[];let st=-1;for(let f=0;f<nF;f++){const v=rms[f]>thr;if(v&&st<0)st=f;if(!v&&st>=0){segs.push([st,f]);st=-1}}if(st>=0)segs.push([st,nF]);
+ const ms=[];for(const g of segs){if(ms.length&&(g[0]-ms.at(-1)[1])*.02<.9)ms.at(-1)[1]=g[1];else ms.push(g.slice())}
+ const PAD=.3,D=x.length/sr;let kept=ms.filter(g=>(g[1]-g[0])*.02>=.12).map(g=>[Math.max(0,g[0]*.02-PAD),Math.min(D,g[1]*.02+PAD)]);
+ const out=[];for(const g of kept){if(out.length&&g[0]<=out.at(-1)[1])out.at(-1)[1]=Math.max(out.at(-1)[1],g[1]);else out.push(g)}
+ const total=out.reduce((a,g)=>a+g[1]-g[0],0);if(!out.length||total<.5||total>D-1)return null;
+ const map=[];let off=0;for(const g of out){map.push({a:g[0],b:g[1],o:off});off+=g[1]-g[0]}
+ const len=Math.round(total*sr),y=new Float32Array(len);let w=0;const fade=Math.round(sr*.012);
+ for(const g of out){const a=Math.round(g[0]*sr),b=Math.min(x.length,Math.round(g[1]*sr)),n=b-a;for(let k=0;k<n&&w<len;k++,w++){let v=x[a+k];if(k<fade)v*=k/fade;else if(n-k<fade)v*=(n-k)/fade;y[w]=v}}
+ const OR=32000;const oc=new AC(1,Math.ceil(len*OR/sr),OR);const ib=oc.createBuffer(1,len,sr);ib.copyToChannel(y,0);const src=oc.createBufferSource();src.buffer=ib;src.connect(oc.destination);src.start();
+ const r=(await oc.startRendering()).getChannelData(0);
+ const ab=new ArrayBuffer(44+r.length*2),dv=new DataView(ab);const W=(o,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i))};
+ W(0,'RIFF');dv.setUint32(4,36+r.length*2,true);W(8,'WAVE');W(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,OR,true);dv.setUint32(28,OR*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);W(36,'data');dv.setUint32(40,r.length*2,true);
+ for(let i=0;i<r.length;i++){const v=Math.max(-1,Math.min(1,r[i]));dv.setInt16(44+i*2,v<0?v*0x8000:v*0x7fff,true)}
+ const nb=new Blob([ab],{type:'audio/wav'});nb.__t=1;
+ const tmap=t=>{t=+t||0;for(const m of map){if(t<m.a)return m.o;if(t<=m.b)return m.o+(t-m.a)}return total};
+ return {blob:nb,dur:total,tmap,cut:D-total}}
+function remapLive(tm){lines.forEach(l=>{l.at=tm(l.at);l.end=tm(l.end)});(RT.lines||[]).forEach(l=>{l.at=tm(l.at)});(RT.roles||[]).forEach(r=>{r.t=tm(r.t)})}
+const trimNote=c=>{if(c>=1)toast('Silences removed: '+mmss(c)+' of quiet was cut, only speech is kept')};
+const _scribeT=scribe;scribe=async function(blob,dur){const tr=await trimSilence(blob);if(!tr)return _scribeT(blob,dur);remapLive(tr.tmap);trimNote(tr.cut);return _scribeT(tr.blob,tr.dur)};
+const _saveBasicT=saveBasic;saveBasic=async function(dur,blob){const tr=await trimSilence(blob);if(!tr)return _saveBasicT(dur,blob);remapLive(tr.tmap);trimNote(tr.cut);return _saveBasicT(tr.dur,tr.blob)};
+const _processT=process;process=async function(raw,opt={}){if(opt&&opt.blob&&!opt.blob.__t&&!opt.segs){const tr=await trimSilence(opt.blob);if(tr){remapLive(tr.tmap);trimNote(tr.cut);opt={...opt,blob:tr.blob,duration:tr.dur}}}return _processT(raw,opt)};
 }
 </script>
 </body>
