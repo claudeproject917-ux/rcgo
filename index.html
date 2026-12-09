@@ -1931,6 +1931,313 @@ document.addEventListener('pointerdown',e=>{const tr=e.target.closest('#track');
   if(R.mode==='audio'){R.audio.currentTime=f*pDur();pPaint();loopA();if(was)togglePlay()}else if(was)seekFrac(f);else{R.ti=Math.min(R.turns.length-1,Math.floor(f*R.turns.length));R.k=0}};
  tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up)},true);
 function stopVoiceOnly(){if(!R)return;if(R.mode==='claude'&&tts&&tts.active())tts.stop().catch(()=>{});R.playing=false;R.gen++;try{synth&&synth.cancel()}catch{}}
+
+/* ================= phone numbers: country picker, dial code and a real-number check ================= */
+const CC=`AF|Afghanistan|93|9|7
+AL|Albania|355|8,9|6
+DZ|Algeria|213|9|[567]
+AS|American Samoa|1684|7|
+AD|Andorra|376|6,9|
+AO|Angola|244|9|9
+AI|Anguilla|1264|7|
+AG|Antigua and Barbuda|1268|7|
+AR|Argentina|54|10,11|
+AM|Armenia|374|8|
+AW|Aruba|297|7|
+AU|Australia|61|9|4
+AT|Austria|43|7,13|
+AZ|Azerbaijan|994|9|
+BS|Bahamas|1242|7|
+BH|Bahrain|973|8|[367]
+BD|Bangladesh|880|10|1
+BB|Barbados|1246|7|
+BY|Belarus|375|9|
+BE|Belgium|32|8,9|
+BZ|Belize|501|7|
+BJ|Benin|229|8,10|
+BM|Bermuda|1441|7|
+BT|Bhutan|975|7,8|
+BO|Bolivia|591|8|
+BA|Bosnia and Herzegovina|387|8,9|
+BW|Botswana|267|7,8|
+BR|Brazil|55|10,11|
+BN|Brunei|673|7|
+BG|Bulgaria|359|8,9|
+BF|Burkina Faso|226|8|
+BI|Burundi|257|8|
+KH|Cambodia|855|8,9|
+CM|Cameroon|237|9|
+CA|Canada|1|10|
+CV|Cape Verde|238|7|
+KY|Cayman Islands|1345|7|
+CF|Central African Republic|236|8|
+TD|Chad|235|8|
+CL|Chile|56|9|
+CN|China|86|11|1
+CO|Colombia|57|10|3
+KM|Comoros|269|7|
+CG|Congo|242|9|
+CD|Congo (DRC)|243|9|
+CK|Cook Islands|682|5|
+CR|Costa Rica|506|8|
+CI|Côte d'Ivoire|225|10|
+HR|Croatia|385|8,9|
+CU|Cuba|53|8|
+CW|Curaçao|599|7,8|
+CY|Cyprus|357|8|
+CZ|Czechia|420|9|
+DK|Denmark|45|8|
+DJ|Djibouti|253|8|
+DM|Dominica|1767|7|
+DO|Dominican Republic|1809|7|
+EC|Ecuador|593|8,9|
+EG|Egypt|20|10|1[0125]
+SV|El Salvador|503|8|
+GQ|Equatorial Guinea|240|9|
+ER|Eritrea|291|7|
+EE|Estonia|372|7,8|
+SZ|Eswatini|268|8|
+ET|Ethiopia|251|9|9
+FJ|Fiji|679|7|
+FI|Finland|358|6,10|
+FR|France|33|9|[67]
+GF|French Guiana|594|9|
+PF|French Polynesia|689|8|
+GA|Gabon|241|7,8|
+GM|Gambia|220|7|
+GE|Georgia|995|9|
+DE|Germany|49|10,11|1
+GH|Ghana|233|9|
+GI|Gibraltar|350|8|
+GR|Greece|30|10|
+GL|Greenland|299|6|
+GD|Grenada|1473|7|
+GP|Guadeloupe|590|9|
+GU|Guam|1671|7|
+GT|Guatemala|502|8|
+GN|Guinea|224|9|
+GW|Guinea-Bissau|245|9|
+GY|Guyana|592|7|
+HT|Haiti|509|8|
+HN|Honduras|504|8|
+HK|Hong Kong|852|8|
+HU|Hungary|36|8,9|
+IS|Iceland|354|7|
+IN|India|91|10|[6-9]
+ID|Indonesia|62|9,12|8
+IR|Iran|98|10|9
+IQ|Iraq|964|10|7
+IE|Ireland|353|9|8
+IL|Israel|972|9|5
+IT|Italy|39|9,10|3
+JM|Jamaica|1876|7|
+JP|Japan|81|10|[789]0
+JO|Jordan|962|9|7[789]
+KZ|Kazakhstan|7|10|7
+KE|Kenya|254|9|[17]
+KI|Kiribati|686|8|
+XK|Kosovo|383|8|
+KW|Kuwait|965|8|[569]
+KG|Kyrgyzstan|996|9|
+LA|Laos|856|8,10|
+LV|Latvia|371|8|
+LB|Lebanon|961|7,8|
+LS|Lesotho|266|8|
+LR|Liberia|231|7,9|
+LY|Libya|218|9|9
+LI|Liechtenstein|423|7|
+LT|Lithuania|370|8|
+LU|Luxembourg|352|8,9|
+MO|Macau|853|8|
+MG|Madagascar|261|9|
+MW|Malawi|265|9|
+MY|Malaysia|60|9,10|1
+MV|Maldives|960|7|
+ML|Mali|223|8|
+MT|Malta|356|8|
+MH|Marshall Islands|692|7|
+MQ|Martinique|596|9|
+MR|Mauritania|222|8|
+MU|Mauritius|230|8|
+YT|Mayotte|262|9|
+MX|Mexico|52|10|
+FM|Micronesia|691|7|
+MD|Moldova|373|8|
+MC|Monaco|377|8,9|
+MN|Mongolia|976|8|
+ME|Montenegro|382|8|
+MS|Montserrat|1664|7|
+MA|Morocco|212|9|[67]
+MZ|Mozambique|258|9|8
+MM|Myanmar|95|8,10|9
+NA|Namibia|264|9|8
+NR|Nauru|674|7|
+NP|Nepal|977|10|9
+NL|Netherlands|31|9|6
+NC|New Caledonia|687|6|
+NZ|New Zealand|64|8,10|2
+NI|Nicaragua|505|8|
+NE|Niger|227|8|
+NG|Nigeria|234|10|[789]
+MK|North Macedonia|389|8|
+NO|Norway|47|8|[49]
+OM|Oman|968|8|[79]
+PK|Pakistan|92|10|3
+PW|Palau|680|7|
+PS|Palestine|970|9|5
+PA|Panama|507|8|
+PG|Papua New Guinea|675|8|
+PY|Paraguay|595|9|9
+PE|Peru|51|9|9
+PH|Philippines|63|10|9
+PL|Poland|48|9|
+PT|Portugal|351|9|9
+PR|Puerto Rico|1787|7|
+QA|Qatar|974|8|[3567]
+RE|Réunion|262|9|
+RO|Romania|40|9|7
+RU|Russia|7|10|9
+RW|Rwanda|250|9|7
+KN|Saint Kitts and Nevis|1869|7|
+LC|Saint Lucia|1758|7|
+VC|Saint Vincent and the Grenadines|1784|7|
+WS|Samoa|685|7|
+SM|San Marino|378|10|
+ST|São Tomé and Príncipe|239|7|
+SA|Saudi Arabia|966|9|5
+SN|Senegal|221|9|7
+RS|Serbia|381|8,9|6
+SC|Seychelles|248|7|
+SL|Sierra Leone|232|8|
+SG|Singapore|65|8|[89]
+SK|Slovakia|421|9|9
+SI|Slovenia|386|8|
+SB|Solomon Islands|677|7|
+SO|Somalia|252|8,9|
+ZA|South Africa|27|9|[678]
+KR|South Korea|82|9,10|1
+SS|South Sudan|211|9|9
+ES|Spain|34|9|[67]
+LK|Sri Lanka|94|9|7
+SD|Sudan|249|9|[19]
+SR|Suriname|597|7|
+SE|Sweden|46|9|7
+CH|Switzerland|41|9|7
+SY|Syria|963|9|9
+TW|Taiwan|886|9|9
+TJ|Tajikistan|992|9|
+TZ|Tanzania|255|9|[67]
+TH|Thailand|66|9|[689]
+TL|Timor-Leste|670|8|
+TG|Togo|228|8|
+TO|Tonga|676|7|
+TT|Trinidad and Tobago|1868|7|
+TN|Tunisia|216|8|[2459]
+TR|Türkiye|90|10|5
+TM|Turkmenistan|993|8|
+TC|Turks and Caicos|1649|7|
+TV|Tuvalu|688|6|
+UG|Uganda|256|9|7
+UA|Ukraine|380|9|
+AE|United Arab Emirates|971|9|5
+GB|United Kingdom|44|10|7
+US|United States|1|10|
+UY|Uruguay|598|8|9
+UZ|Uzbekistan|998|9|
+VU|Vanuatu|678|7|
+VE|Venezuela|58|10|4
+VN|Vietnam|84|9|[35789]
+VG|British Virgin Islands|1284|7|
+VI|U.S. Virgin Islands|1340|7|
+YE|Yemen|967|9|7
+ZM|Zambia|260|9|[79]
+ZW|Zimbabwe|263|9|7`.split('\n').map(l=>{const [iso,name,dial,len,mob]=l.split('|');const ls=len.split(',').map(Number);return {iso,name,dial,min:ls[0],max:ls.at(-1),mob:mob||''}});
+
+const TZC={'Africa/Cairo':'EG','Asia/Riyadh':'SA','Asia/Dubai':'AE','Asia/Karachi':'PK','Asia/Kuwait':'KW','Asia/Qatar':'QA','Asia/Bahrain':'BH','Asia/Muscat':'OM','Asia/Amman':'JO','Asia/Beirut':'LB','Asia/Baghdad':'IQ','Asia/Damascus':'SY','Asia/Aden':'YE','Africa/Khartoum':'SD','Africa/Tripoli':'LY','Africa/Casablanca':'MA','Africa/Algiers':'DZ','Africa/Tunis':'TN','Asia/Gaza':'PS','Asia/Hebron':'PS','Europe/London':'GB','Asia/Kolkata':'IN','Asia/Calcutta':'IN','Asia/Dhaka':'BD','Europe/Paris':'FR','Europe/Istanbul':'TR','Asia/Tehran':'IR','America/New_York':'US','America/Chicago':'US','America/Los_Angeles':'US','America/Toronto':'CA'};
+function defCountry(){const last=localStorage.getItem('rcgo.cc');if(last&&CC.some(c=>c.iso===last))return last;let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch{}
+ if(TZC[tz])return TZC[tz];const reg=(navigator.language||'').split('-')[1];if(reg&&CC.some(c=>c.iso===reg.toUpperCase()))return reg.toUpperCase();return 'EG'}
+const ccBy=iso=>CC.find(c=>c.iso===iso)||CC.find(c=>c.iso==='EG');
+function checkPhone(raw,iso){const c=ccBy(iso);let d=String(raw||'').replace(/[^\d+]/g,'');
+ if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);else d=d.replace(/^0+/,'');
+ if(String(raw).trim().match(/^(\+|00)/)){if(!d.startsWith(c.dial)){const o=CC.filter(x=>d.startsWith(x.dial)).sort((a,b)=>b.dial.length-a.dial.length)[0];if(o)return {ok:false,msg:'That number starts with +'+o.dial+' ('+o.name+'). Pick '+o.name+' in the country list, or remove the code.'};return {ok:false,msg:'That country code is not recognised.'}}d=d.slice(c.dial.length)}
+ d=d.replace(/^0+/,'');
+ const hint=`${c.name} mobile numbers have ${c.min===c.max?c.min:c.min+' to '+c.max} digits after +${c.dial}, for example +${c.dial} ${phoneEx(c)}.`;
+ if(!d)return {ok:false,msg:'Enter the patient’s mobile number.'};
+ if(d.length<c.min||d.length>c.max)return {ok:false,msg:'This is not a real number. '+hint};
+ if(c.mob&&!new RegExp('^'+c.mob).test(d))return {ok:false,msg:'This is not a real mobile number. '+hint};
+ if(/^(\d)\1+$/.test(d)||/^(0123456789|1234567890|123456789)/.test(d))return {ok:false,msg:'This number looks made up. Enter the patient’s real mobile number.'};
+ return {ok:true,e164:'+'+c.dial+d,pretty:'+'+c.dial+' '+d}}
+function phoneEx(c){const n=Math.max(c.min,Math.min(c.max,c.min));let start=(c.mob||'').replace(/\[(\d)[^\]]*\]/g,'$1').replace(/[^\d]/g,'');return (start+'1234567890123').slice(0,n)}
+function enhancePhone(inp){if(!inp||inp.__cc)return;inp.__cc=1;const row=document.createElement('div');row.className='ccrow';inp.parentNode.insertBefore(row,inp);
+ const sel=document.createElement('select');sel.className='input ccsel';sel.setAttribute('aria-label','Country');
+ sel.innerHTML=[...CC].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.iso}">${esc(c.name)} (+${c.dial})</option>`).join('');
+ sel.value=defCountry();row.appendChild(sel);const pre=document.createElement('span');pre.className='ccpre';row.appendChild(pre);row.appendChild(inp);
+ const sync=()=>{const c=ccBy(sel.value);pre.textContent='+'+c.dial;inp.placeholder=phoneEx(c);localStorage.setItem('rcgo.cc',c.iso)};sel.onchange=()=>{sync();inp.focus()};sync();
+ inp.setAttribute('inputmode','tel');inp.addEventListener('input',()=>{const v=inp.value;if(/^(\+|00)/.test(v.trim())){const d=v.replace(/[^\d]/g,'').replace(/^00/,'');const o=CC.filter(x=>d.startsWith(x.dial)).sort((a,b)=>b.dial.length-a.dial.length)[0];if(o&&o.iso!==sel.value){sel.value=o.iso;sync()}}});
+ inp.__sel=sel}
+new MutationObserver(()=>{['npp','vphone'].forEach(id=>{const i=document.getElementById(id);if(i&&!i.__cc)enhancePhone(i)})}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('submit',e=>{const f=e.target;const inp=f.querySelector('#npp,#vphone');if(!inp||!inp.__sel)return;
+ if(f.id==='npf'&&e.submitter?.value!=='ok')return;
+ const ex=f.querySelector('#npx')?.value;if(ex)return;const vp=f.querySelector('#vpick');if(vp&&vp.value!=='__new')return;
+ const err=f.querySelector('#nperr,#verr');const r=checkPhone(inp.value,inp.__sel.value);
+ if(!r.ok){e.preventDefault();e.stopImmediatePropagation();if(err)err.textContent=r.msg;inp.focus();return}
+ inp.value=r.pretty},true);
+(function(){const c=document.createElement('style');c.textContent='.ccrow{display:flex;align-items:stretch;gap:6px}.ccrow .ccsel{flex:0 0 auto;width:auto;max-width:46%;padding-right:26px;text-overflow:ellipsis}.ccrow .ccpre{display:flex;align-items:center;padding:0 2px 0 4px;font-weight:700;color:var(--muted,#5b6b74);white-space:nowrap}.ccrow input{flex:1;min-width:0}.vf:has(#vphone),.field:has(#npp){grid-column:1/-1}.two:has(#npp){grid-template-columns:1fr}';document.head.appendChild(c)})();
+
+/* ================= app language: pick any language when RCGO opens ================= */
+const UI_STR=new Set(["Every word of the consultation, in the record.", "Speak with patients in their own dialect. RCGO captures each word and writes the health record in Standard English, ready for coding and authorisation.", "My head has been hurting since yesterday · Egyptian", "Gulf · Egyptian · Levantine · Maghrebi · Iraqi · Urdu · French · English", "Sign in", "Create account", "Welcome back", "Sign in to continue to your clinic.", "Continue with Google", "or with email", "Work email", "Password", "New to RCGO?", "Create an account", "Prototype accounts: passwords are never stored or sent. Google sign-in becomes real when the app is deployed on the hospital's domain.", "Welcome", "Your account is ready. Three short steps set up your workspace, then a guided tour shows you around.", "Overview", "Languages", "Profile", "Back", "Continue", "Clinical", "Dashboard", "Patients", "Schedule", "Record history", "Revenue cycle", "Tasks", "Claims", "Letters", "Insights", "Analytics", "Settings", "New consultation", "Doctor", "Clinician", "Find patient or visit", "Record", "Recording", "Spoken language", "Who is speaking?", "Patient", "Start speaking. Words appear here as they are heard.", "Discard", "Type instead", "Building the record", "Capturing every word", "Recognising dialect, translating to Standard English", "Drafting the unified health record", "Filing to the patient's folder", "Sign in or create account", "Change colour theme", "Colour theme", "Notifications", "Stop and save", "Wednesday, December 9 · 0 consultations today · 0 awaiting your sign-off", "+ New patient…", "Patient speaks", "English", "Arabic · Egypt", "Arabic · Gulf", "Arabic · Levant", "Arabic · Iraq", "Arabic · Maghreb", "Arabic · Standard", "Urdu", "French", "English · British", "English · India", "English · Australia", "English · Ireland", "English · Nigeria", "French · Canada", "French · Belgium", "Spanish · Spain", "Spanish · Mexico", "Spanish · Argentina", "Spanish · Colombia", "Portuguese · Brazil", "Portuguese · Portugal", "German", "German · Austria", "German · Switzerland", "Italian", "Turkish", "Persian", "Hindi", "Bengali", "Punjabi", "Tamil", "Russian", "Ukrainian", "Chinese", "Japanese", "Korean", "Indonesian", "Malay", "Filipino", "Swahili", "Dutch", "Polish", "Greek", "Hebrew", "Thai", "Vietnamese", "Amharic", "Nepali", "Start recording", "Consultations recorded", "All time", "Patients in your folders", "Across your clinics", "Awaiting sign-off", "All signed", "Minutes transcribed", "Doctor time saved on typing", "Recent consultations", "View all", "Today's clinic", "0 waiting", "Sample schedule built from your folders.", "Documentation quality", "Sections completed", "Open safety checks", "Missing elements", "Codes suggested", "My chest hurts when I breathe · Gulf", "Recent", "A to Z", "To review", "+ New patient", "No patients match.", "Search name, phone or condition", "Search patients", "Sort", "Wed", "Today", "Thu", "Dec", "Fri", "Sat", "Sun", "Mon", "Tue", "New patient visit", "Follow-up visit", "Results review", "Medication review", "Procedure", "· Reminders 24 hours before each visit", "No visits on Wednesday, December 9", "Book a visit and RCGO will remind you a day before.", "Later days", "All patients", "No patient matches.", "No patients yet", "Record a consultation to create the first folder.", "Search name or phone", "Filter", "0 open tasks", "0 of 0 done. Tasks come from records awaiting sign-off, safety prompts, missing documentation and imaging that needs pre-authorisation.", "All", "Sign-off", "Safety", "Pre-auth", "Documentation", "Nothing here.", "Fever and dizziness for two days · Urdu", "Claims readiness", "Ready to submit", "All checks passed", "Blocked", "Need action before submission", "Pre-auth pending", "Imaging awaiting a request", "Clinician signature missing", "All 0", "Ready 0", "Blocked 0", "Copy claims summary", "Captured", "Documented", "Coded", "Signed", "· dashed circle: not needed", "Filter claims", "Letters and certificates", "Write a letter", "Consultation", "Referral letter", "To a specialist, with findings and the question", "Sick leave certificate", "Fitness-for-work note for the employer", "Patient visit summary", "Plain-English summary for the patient", "Pre-authorisation cover letter", "Medical necessity for the payer", "Copy letter", "Open record", "Drafted from the signed record. Review before sending.", "Documentation score", "Average across all records", "Signed off", "0 of 0 records", "Average consultation", "Recorded time per visit", "Codes per visit", "ICD-10-CM and CPT suggestions", "Minutes recorded by clinic", "Record status", "signed", "Signed · 0", "To review · 0", "Documentation by record", "Sections captured", "Chief complaint", "Symptoms", "Signs", "Medical history", "Surgical history", "Family history", "Drug history", "Allergies", "Examination", "Investigations", "Treatment plan", "Follow-up", "0 signed, 0 to review", "Changes the rail, dashboard, player and recording screen. The palette button in the top bar cycles through these too.", "Forest and navy", "Navy", "Emerald", "Graphite", "Clinical teal", "Guided tour", "A two-minute walk through every part of the app.", "Start the tour", "Name", "Specialty", "Hospital", "Save profile", "Recording languages", "Shown first on the recording screen. You can switch at any moment while recording.", "Default language", "Speech engines", "In Claude:", "Anthropic speech-to-text, listening in the language you pick, so pick or switch to the language being spoken. Claude Opus then corrects dialect words and translates to Standard English.", "Clinic build:", "ElevenLabs Scribe v2, which detects any language and mixed speech by itself and keeps the original audio with a timestamp for every word.", "Set clinic build keys", "Keyboard shortcuts", "find a patient or visit", "new consultation", "search record history", "play or pause a recording", "Account", "Sign out", "RCGO reminds you 24 hours before the visit.", "Full name", "Phone number", "Afghanistan (+93)", "Albania (+355)", "Algeria (+213)", "American Samoa (+1684)", "Andorra (+376)", "Angola (+244)", "Anguilla (+1264)", "Antigua and Barbuda (+1268)", "Argentina (+54)", "Armenia (+374)", "Aruba (+297)", "Australia (+61)", "Austria (+43)", "Azerbaijan (+994)", "Bahamas (+1242)", "Bahrain (+973)", "Bangladesh (+880)", "Barbados (+1246)", "Belarus (+375)", "Belgium (+32)", "Belize (+501)", "Benin (+229)", "Bermuda (+1441)", "Bhutan (+975)", "Bolivia (+591)", "Bosnia and Herzegovina (+387)", "Botswana (+267)", "Brazil (+55)", "British Virgin Islands (+1284)", "Brunei (+673)", "Bulgaria (+359)", "Burkina Faso (+226)", "Burundi (+257)", "Cambodia (+855)", "Cameroon (+237)", "Canada (+1)", "Cape Verde (+238)", "Cayman Islands (+1345)", "Central African Republic (+236)", "Chad (+235)", "Chile (+56)", "China (+86)", "Colombia (+57)", "Comoros (+269)", "Congo (+242)", "Congo (DRC) (+243)", "Cook Islands (+682)", "Costa Rica (+506)", "Côte d'Ivoire (+225)", "Croatia (+385)", "Cuba (+53)", "Curaçao (+599)", "Cyprus (+357)", "Czechia (+420)", "Denmark (+45)", "Djibouti (+253)", "Dominica (+1767)", "Dominican Republic (+1809)", "Ecuador (+593)", "Egypt (+20)", "El Salvador (+503)", "Equatorial Guinea (+240)", "Eritrea (+291)", "Estonia (+372)", "Eswatini (+268)", "Ethiopia (+251)", "Fiji (+679)", "Finland (+358)", "France (+33)", "French Guiana (+594)", "French Polynesia (+689)", "Gabon (+241)", "Gambia (+220)", "Georgia (+995)", "Germany (+49)", "Ghana (+233)", "Gibraltar (+350)", "Greece (+30)", "Greenland (+299)", "Grenada (+1473)", "Guadeloupe (+590)", "Guam (+1671)", "Guatemala (+502)", "Guinea (+224)", "Guinea-Bissau (+245)", "Guyana (+592)", "Haiti (+509)", "Honduras (+504)", "Hong Kong (+852)", "Hungary (+36)", "Iceland (+354)", "India (+91)", "Indonesia (+62)", "Iran (+98)", "Iraq (+964)", "Ireland (+353)", "Israel (+972)", "Italy (+39)", "Jamaica (+1876)", "Japan (+81)", "Jordan (+962)", "Kazakhstan (+7)", "Kenya (+254)", "Kiribati (+686)", "Kosovo (+383)", "Kuwait (+965)", "Kyrgyzstan (+996)", "Laos (+856)", "Latvia (+371)", "Lebanon (+961)", "Lesotho (+266)", "Liberia (+231)", "Libya (+218)", "Liechtenstein (+423)", "Lithuania (+370)", "Luxembourg (+352)", "Macau (+853)", "Madagascar (+261)", "Malawi (+265)", "Malaysia (+60)", "Maldives (+960)", "Mali (+223)", "Malta (+356)", "Marshall Islands (+692)", "Martinique (+596)", "Mauritania (+222)", "Mauritius (+230)", "Mayotte (+262)", "Mexico (+52)", "Micronesia (+691)", "Moldova (+373)", "Monaco (+377)", "Mongolia (+976)", "Montenegro (+382)", "Montserrat (+1664)", "Morocco (+212)", "Mozambique (+258)", "Myanmar (+95)", "Namibia (+264)", "Nauru (+674)", "Nepal (+977)", "Netherlands (+31)", "New Caledonia (+687)", "New Zealand (+64)", "Nicaragua (+505)", "Niger (+227)", "Nigeria (+234)", "North Macedonia (+389)", "Norway (+47)", "Oman (+968)", "Pakistan (+92)", "Palau (+680)", "Palestine (+970)", "Panama (+507)", "Papua New Guinea (+675)", "Paraguay (+595)", "Peru (+51)", "Philippines (+63)", "Poland (+48)", "Portugal (+351)", "Puerto Rico (+1787)", "Qatar (+974)", "Réunion (+262)", "Romania (+40)", "Russia (+7)", "Rwanda (+250)", "Saint Kitts and Nevis (+1869)", "Saint Lucia (+1758)", "Saint Vincent and the Grenadines (+1784)", "Samoa (+685)", "San Marino (+378)", "São Tomé and Príncipe (+239)", "Saudi Arabia (+966)", "Senegal (+221)", "Serbia (+381)", "Seychelles (+248)", "Sierra Leone (+232)", "Singapore (+65)", "Slovakia (+421)", "Slovenia (+386)", "Solomon Islands (+677)", "Somalia (+252)", "South Africa (+27)", "South Korea (+82)", "South Sudan (+211)", "Spain (+34)", "Sri Lanka (+94)", "Sudan (+249)", "Suriname (+597)", "Sweden (+46)", "Switzerland (+41)", "Syria (+963)", "Taiwan (+886)", "Tajikistan (+992)", "Tanzania (+255)", "Thailand (+66)", "Timor-Leste (+670)", "Togo (+228)", "Tonga (+676)", "Trinidad and Tobago (+1868)", "Tunisia (+216)", "Türkiye (+90)", "Turkmenistan (+993)", "Turks and Caicos (+1649)", "Tuvalu (+688)", "U.S. Virgin Islands (+1340)", "Uganda (+256)", "Ukraine (+380)", "United Arab Emirates (+971)", "United Kingdom (+44)", "United States (+1)", "Uruguay (+598)", "Uzbekistan (+998)", "Vanuatu (+678)", "Venezuela (+58)", "Vietnam (+84)", "Yemen (+967)", "Zambia (+260)", "Zimbabwe (+263)", "Birth year", "Sex", "Male", "Female", "Reason for visit", "Date", "Time", "Visit type", "Length", "15 min", "20 min", "30 min", "45 min", "60 min", "Close", "Book visit", "Country", "Optional", "My stomach is hurting a lot · Levantine", "Who is the patient?", "Use synthetic or de-identified details in this prototype.", "Existing patient", "New patient", "Year of birth", "Cancel", "I feel very dizzy · Darija", "line 9", "line 19", "line 29", "line 39", "line 49", "line 59", "line 69", "line 79", "line 89", "line 99", "line 109", "line 119", "line 129", "line 139", "line 149", "line 159", "line 169", "line 179", "line 189", "line 199", "line 209", "line 219", "line 229", "line 239", "line 249", "line 259", "line 269", "line 279", "line 289", "line 299"]);
+const UILANGS=[['en','English','English'],['ar','العربية','Arabic'],['ur','اردو','Urdu'],['fr','Français','French'],['es','Español','Spanish'],['pt','Português','Portuguese'],['de','Deutsch','German'],['it','Italiano','Italian'],['tr','Türkçe','Turkish'],['fa','فارسی','Persian'],['hi','हिन्दी','Hindi'],['bn','বাংলা','Bengali'],['pa','ਪੰਜਾਬੀ','Punjabi'],['ta','தமிழ்','Tamil'],['te','తెలుగు','Telugu'],['mr','मराठी','Marathi'],['gu','ગુજરાતી','Gujarati'],['kn','ಕನ್ನಡ','Kannada'],['ml','മലയാളം','Malayalam'],['ne','नेपाली','Nepali'],['si','සිංහල','Sinhala'],
+ ['ru','Русский','Russian'],['uk','Українська','Ukrainian'],['pl','Polski','Polish'],['nl','Nederlands','Dutch'],['sv','Svenska','Swedish'],['no','Norsk','Norwegian'],['da','Dansk','Danish'],['fi','Suomi','Finnish'],['el','Ελληνικά','Greek'],['he','עברית','Hebrew'],['cs','Čeština','Czech'],['sk','Slovenčina','Slovak'],['hu','Magyar','Hungarian'],['ro','Română','Romanian'],['bg','Български','Bulgarian'],['hr','Hrvatski','Croatian'],['sr','Српски','Serbian'],['sl','Slovenščina','Slovenian'],['lt','Lietuvių','Lithuanian'],['lv','Latviešu','Latvian'],['et','Eesti','Estonian'],['sq','Shqip','Albanian'],['hy','Հայերեն','Armenian'],['ka','ქართული','Georgian'],['az','Azərbaycan','Azerbaijani'],['kk','Қазақ','Kazakh'],['uz','Oʻzbek','Uzbek'],['ky','Кыргызча','Kyrgyz'],['tg','Тоҷикӣ','Tajik'],['mn','Монгол','Mongolian'],
+ ['zh','中文（简体）','Chinese (Simplified)'],['zh-Hant','中文（繁體）','Chinese (Traditional)'],['ja','日本語','Japanese'],['ko','한국어','Korean'],['vi','Tiếng Việt','Vietnamese'],['th','ไทย','Thai'],['id','Bahasa Indonesia','Indonesian'],['ms','Bahasa Melayu','Malay'],['tl','Filipino','Filipino'],['km','ខ្មែរ','Khmer'],['lo','ລາວ','Lao'],['my','မြန်မာ','Burmese'],
+ ['sw','Kiswahili','Swahili'],['am','አማርኛ','Amharic'],['so','Soomaali','Somali'],['ha','Hausa','Hausa'],['yo','Yorùbá','Yoruba'],['ig','Igbo','Igbo'],['zu','isiZulu','Zulu'],['xh','isiXhosa','Xhosa'],['af','Afrikaans','Afrikaans'],['rw','Kinyarwanda','Kinyarwanda'],['mg','Malagasy','Malagasy'],['ps','پښتو','Pashto'],['ku','Kurdî','Kurdish'],['ckb','کوردی','Kurdish (Sorani)'],['sd','سنڌي','Sindhi'],
+ ['ca','Català','Catalan'],['eu','Euskara','Basque'],['gl','Galego','Galician'],['ga','Gaeilge','Irish'],['cy','Cymraeg','Welsh'],['is','Íslenska','Icelandic'],['mt','Malti','Maltese'],['lb','Lëtzebuergesch','Luxembourgish'],['mk','Македонски','Macedonian'],['bs','Bosanski','Bosnian'],['be','Беларуская','Belarusian'],['eo','Esperanto','Esperanto'],['la','Latina','Latin'],['haw','ʻŌlelo Hawaiʻi','Hawaiian'],['sm','Samoan','Samoan'],['mi','Māori','Maori'],['ht','Kreyòl ayisyen','Haitian Creole'],['jv','Jawa','Javanese'],['su','Sunda','Sundanese']];
+const RTL_L=new Set(['ar','ur','fa','he','ps','ckb','sd']);
+let uiLang=localStorage.getItem('rcgo.ui')||'';let uiDict={};let uiBusy=false;
+const uiKey=l=>'rcgo.i18n.'+l;
+async function uiTranslate(lang,strings,onProg){const out={};let done=0;const tick=()=>onProg&&onProg(++done/strings.length);
+ const tcode=lang==='tl'?'fil':lang;
+ if('Translator' in self){try{const opt={sourceLanguage:'en',targetLanguage:tcode};const TO=(pr,ms)=>Promise.race([pr,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);const av=await TO(Translator.availability(opt),5000);
+  if(av&&av!=='unavailable'){const tr=await TO(Translator.create(opt),av==='available'?10000:120000);for(const t of strings){try{out[t]=await tr.translate(t)}catch{}tick()}return out}}catch{}}
+ /* fallback: an online translation of the app's own button and menu words only; patient information is never sent */
+ const gl=lang==='zh'?'zh-CN':lang==='zh-Hant'?'zh-TW':lang==='he'?'iw':lang;
+ for(let i=0;i<strings.length;i+=25){const part=strings.slice(i,i+25);try{
+   const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl='+encodeURIComponent(gl)+'&dt=t&q='+encodeURIComponent(part.join('\n')));const j=await r.json();
+   const txt=(j[0]||[]).map(x=>x[0]).join('');const lines=txt.split('\n');if(lines.length===part.length)part.forEach((t,k)=>{out[t]=lines[k].trim()});
+   else for(const t of part){try{const r2=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl='+encodeURIComponent(gl)+'&dt=t&q='+encodeURIComponent(t));const j2=await r2.json();out[t]=(j2[0]||[]).map(x=>x[0]).join('').trim()}catch{}}
+  }catch{}part.forEach(tick)}
+ return out}
+const ATTRS=['placeholder','aria-label','title'];
+function uiApply(root){const on=uiLang&&uiLang!=='en';const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('script,style,.w,.turn,.ln,[data-noi18n]'))continue;
+  if(on){const raw=n.__en??n.nodeValue;const k=raw.replace(/\s+/g,' ').trim();if(k&&uiDict[k]){if(n.__en==null)n.__en=n.nodeValue;const v=raw.replace(k,uiDict[k]);if(n.nodeValue!==v)n.nodeValue=v}}
+  else if(n.__en!=null){n.nodeValue=n.__en;n.__en=null}}
+ (root||document.body).querySelectorAll('[placeholder],[aria-label],[title]').forEach(e=>{e.__ena=e.__ena||{};ATTRS.forEach(a=>{const v=e.getAttribute(a);if(v==null)return;
+  if(on){const src=e.__ena[a]??v;if(uiDict[src.trim()]){e.__ena[a]=src;const t=uiDict[src.trim()];if(v!==t)e.setAttribute(a,t)}}else if(e.__ena[a]!=null){e.setAttribute(a,e.__ena[a]);delete e.__ena[a]}})})}
+let uiRaf=0;const uiQ=new Set();new MutationObserver(ms=>{if(!uiLang||uiLang==='en')return;for(const m of ms){if(m.type==='characterData'){if(m.target.parentElement)uiQ.add(m.target.parentElement)}else m.addedNodes.forEach(n=>{const e=n.nodeType===1?n:n.parentElement;if(e)uiQ.add(e)})}if(uiRaf||!uiQ.size)return;uiRaf=requestAnimationFrame(()=>{uiRaf=0;const list=[...uiQ];uiQ.clear();for(const e of list)if(e.isConnected&&!e.closest('.w,.turn,.ln,#ltext,[data-noi18n]'))uiApply(e)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+function uiDirSet(){const html=document.documentElement;html.lang=uiLang||'en';html.dir=RTL_L.has(uiLang)?'rtl':'ltr';const b=document.getElementById('uibtn');if(b){const L=UILANGS.find(x=>x[0]===(uiLang||'en'));b.querySelector('b').textContent=L?L[1]:'English'}}
+async function setUiLang(lang){uiLang=lang;localStorage.setItem('rcgo.ui',lang);uiDirSet();if(lang==='en'){uiDict={};uiApply();return}
+ let d={};try{d=JSON.parse(localStorage.getItem(uiKey(lang))||'{}')}catch{}const miss=[...UI_STR].filter(t=>!d[t]);
+ uiDict=d;uiApply();if(!miss.length)return;uiBusy=true;const bar=document.getElementById('uiprog');if(bar){bar.hidden=false;bar.querySelector('i').style.width='0%'}
+ const got=await uiTranslate(lang,miss,f=>{const b=document.getElementById('uiprog');if(b)b.querySelector('i').style.width=Math.round(f*100)+'%'});
+ Object.assign(d,got);try{localStorage.setItem(uiKey(lang),JSON.stringify(d))}catch{}uiBusy=false;if(uiLang!==lang)return;uiDict=d;uiApply();
+ const b2=document.getElementById('uiprog');if(b2)b2.hidden=true;if(Object.keys(got).length<miss.length*.5)toast('Part of RCGO could not be translated right now. Check the internet connection and pick the language again.')}
+function uiPicker(first){let d=document.getElementById('uidlg');if(!d){d=document.createElement('dialog');d.id='uidlg';d.setAttribute('data-noi18n','');document.body.appendChild(d)}
+ d.innerHTML=`<div class="uihead"><div class="uiglobe" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5"/></svg></div><div><h3>Choose your language</h3><p>اختر لغتك · اپنی زبان منتخب کریں · Choisissez votre langue</p></div></div>
+ <input class="input uisearch" type="search" placeholder="Search languages" aria-label="Search languages"><div class="uilist" role="listbox">${UILANGS.map(([c,n,e])=>`<button role="option" data-ui="${c}" aria-selected="${c===(uiLang||'en')}"><b>${n}</b><span>${e}</span></button>`).join('')}</div>
+ <div class="uifoot"><span>You can change this any time with the language button.</span>${first?'':'<button class="btn ghost sm" data-uiclose>Close</button>'}</div>`;
+ const q=d.querySelector('.uisearch');q.oninput=()=>{const v=q.value.toLowerCase();d.querySelectorAll('[data-ui]').forEach(b=>{b.hidden=v&&!b.textContent.toLowerCase().includes(v)})};
+ d.onclick=e=>{const b=e.target.closest('[data-ui]');if(b){d.close();setUiLang(b.dataset.ui);return}if(e.target.closest('[data-uiclose]'))d.close()};
+ d.oncancel=e=>{if(first){e.preventDefault()}};d.showModal();setTimeout(()=>q.focus(),50)}
+(function(){const c=document.createElement('style');c.textContent=`#uidlg{width:min(720px,94vw);max-height:86vh;padding:0;border:0;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px #0007}#uidlg:not([open]){display:none}#uidlg::backdrop{background:rgba(6,24,32,.6);backdrop-filter:blur(4px)}
+.uihead{display:flex;gap:14px;align-items:center;padding:22px 24px;background:linear-gradient(135deg,#0b4f3c,#123d7a);color:#fff}.uihead h3{margin:0;font-size:20px}.uihead p{margin:4px 0 0;color:#cfe3dc;font-size:13px}.uiglobe{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.uisearch{margin:14px 20px 6px;width:auto}.uilist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:8px 20px 14px;overflow:auto}
+.uilist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid #d9e3e6;background:#fff;cursor:pointer;font:inherit;text-align:start;color:#0b1b2b;transition:all .15s}.uilist button:hover{border-color:#14916b;background:#f2faf7}.uilist button[aria-selected=true]{border-color:#14916b;background:#e6f5ef;box-shadow:0 0 0 2px rgba(20,145,107,.2)}.uilist b{font-size:15px}.uilist span{font-size:12px;color:#5b6b74}
+.uifoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid #e3eaec;font-size:12.5px;color:#5b6b74}
+#uibtn{position:fixed;inset-inline-start:14px;bottom:14px;z-index:60;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.92);backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.15);font:600 13px/1 inherit;font-family:inherit;color:#0b3a52;cursor:pointer}#uibtn:hover{background:#fff}
+#uiprog{position:fixed;left:0;right:0;top:0;height:3px;z-index:70;background:transparent}#uiprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#14916b,#1d6fd1);transition:width .2s}`;document.head.appendChild(c)})();
+(function(){const b=document.createElement('button');b.id='uibtn';b.setAttribute('data-noi18n','');b.setAttribute('aria-label','App language');b.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5"/></svg><b>English</b>';b.onclick=()=>uiPicker(false);document.body.appendChild(b);
+ const pr=document.createElement('div');pr.id='uiprog';pr.hidden=true;pr.innerHTML='<i></i>';document.body.appendChild(pr);
+ uiDirSet();if(!uiLang)setTimeout(()=>uiPicker(true),400);else if(uiLang!=='en')setUiLang(uiLang)})();
 }
 </script>
 </body>
