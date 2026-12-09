@@ -770,6 +770,14 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LOCAL=location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||window.top===window;
 const SEED=JSON.parse($('#seed').textContent);
+const API_DEFAULT='';const API=()=>(localStorage.getItem('rcgo.api')||API_DEFAULT).replace(/\/$/,'');
+const sess=()=>{try{const v=JSON.parse(localStorage.getItem('rcgo.sess')||'null');return v&&v.exp>Date.now()?v.t:''}catch{return ''}};
+const srv=()=>!!(LOCAL&&API()&&sess());
+async function apiSession(idt){if(!API()||!idt)return;try{const r=await fetch(API()+'/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id_token:idt})});const j=await r.json();if(r.ok&&j.session)localStorage.setItem('rcgo.sess',JSON.stringify({t:j.session,exp:Date.now()+(j.hours||12)*3600e3-6e5}))}catch{}}
+const apiFetch=(p,o={})=>fetch(API()+p,{...o,headers:{...(o.headers||{}),authorization:'Bearer '+sess()}});
+async function sttFetch(f){return srv()?apiFetch('/stt',{method:'POST',body:f}):fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':ls.get('rcgo.k11')},body:f})}
+async function sttToken(){return srv()?apiFetch('/stt-token',{method:'POST'}):fetch('https://api.elevenlabs.io/v1/single-use-token/realtime_scribe',{method:'POST',headers:{'xi-api-key':ls.get('rcgo.k11')}})}
+
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ss={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch{}},del(k){try{sessionStorage.removeItem(k)}catch{}}};
 const ls={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -1000,7 +1008,7 @@ async function finish(){if(!rec&&!lines.length){closeStage();return}const dur=(D
 
 /* clinic build: microphone + ElevenLabs Scribe v2 (automatic language, code-switching, word timestamps) */
 async function startMic(){
- if(!ls.get('rcgo.k11')||!ls.get('rcgo.kan')){closeStage();keysDialog();return}
+ if(!srv()&&(!ls.get('rcgo.k11')||!ls.get('rcgo.kan'))){closeStage();keysDialog();return}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
   chunks=[];mediaRec=new MediaRecorder(st);mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   mediaRec.onstop=()=>{st.getTracks().forEach(t=>t.stop());scribe(new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'}),(Date.now()-t0)/1000)};
@@ -1010,7 +1018,7 @@ async function startMic(){
 const KEYTERMS=['CBC','CRP','HbA1c','ECG','ultrasound','metformin','Glucophage','Panadol','Doliprane','Augmentin','Concor','amlodipine','salbutamol','Ventolin','nebulizer','ciprofloxacin','right iliac fossa','rebound tenderness','papilledema','dorsalis pedis'];
 async function scribe(blob,dur){rec=false;clearInterval(tk);steps(0);
  const send=async terms=>{const f=new FormData();f.append('model_id','scribe_v2');f.append('file',blob,'consultation.webm');f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
-  return fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':ls.get('rcgo.k11')},body:f})};
+  return sttFetch(f)};
  try{let r=await send(true);if(!r.ok&&r.status<500)r=await send(false);const j=await r.json();if(!r.ok)throw new Error(j.detail?.message||'Transcription failed');
   const segs=[];let c=null;for(const w of j.words||[]){if(w.type!=='word')continue;if(!c||c.s!==w.speaker_id){c={s:w.speaker_id||'speaker_0',words:[]};segs.push(c)}c.words.push({w:w.text,s:w.start,e:w.end})}
   await process(segs.map(g=>`${g.s}: ${g.words.map(x=>x.w).join(' ')}`).join('\n'),{duration:j.words?.length?j.words.at(-1).end:dur,segs,blob});
@@ -1038,6 +1046,8 @@ ITEM is {"text":"...","src":[turn numbers],"certainty":"stated|inferred"}. Share
 Transcript:
 ${raw}`;
 async function askClaude(prompt){
+ if(srv()){const r=await apiFetch('/claude',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||j.error||'The record could not be built');if(j.stop_reason==='refusal')throw new Error('Claude declined this request');return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
+ if(LOCAL&&!ls.get('rcgo.kan'))throw new Error('Sign in with Google to build the record');
  if(LOCAL){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':ls.get('rcgo.kan'),'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
    body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'high'},fallbacks:'default',messages:[{role:'user',content:prompt}]})});
   const j=await r.json();if(!r.ok)throw new Error(j.error?.message||'Claude request failed');if(j.stop_reason==='refusal')throw new Error('Claude declined this request');return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
@@ -1367,7 +1377,7 @@ function gisLoad(){return new Promise((res,rej)=>{if(window.google?.accounts?.id
 const _gd=googleDialog;googleDialog=async function(){const cid=gcid();if(!(LOCAL&&cid))return _gd();
  const d=$('#dlg');d.className='gch';d.innerHTML=signHead('Sign in to RCGO','Use your Google account. Google checks your password, so RCGO never sees it.',0)+`<div class="gb2"><div class="gskel" id="gskel"><i></i><span></span></div><div id="gbtn" class="gbtnwrap"></div><p class="ghint">Pick any Google account that has been approved for RCGO.</p></div>`+signFoot();d.showModal();d.onclose=()=>{d.className=''};
  d.onclick=e=>{if(e.target.closest('[data-gcancel]'))closeDlg(d)};
- try{await gisLoad();google.accounts.id.initialize({client_id:cid,auto_select:false,callback:({credential})=>{try{const b64=credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))));const em=p.email,n=p.name||em;const name=/^dr/i.test(n)?n:'Dr. '+n;signSuccess(d,name,em,()=>{const isNew=!me||me.email!==em;me={...(isNew?{langs:['ar-EG','en-US'],defLang:'ar-EG',spec:'Clinician',hospital:p.hd||''}:me),name,email:em};put('me',me).catch(()=>{});enter(isNew)})}catch{toast('Google sign-in could not be read')}}});
+ try{await gisLoad();google.accounts.id.initialize({client_id:cid,auto_select:false,callback:({credential})=>{apiSession(credential);try{const b64=credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))));const em=p.email,n=p.name||em;const name=/^dr/i.test(n)?n:'Dr. '+n;signSuccess(d,name,em,()=>{const isNew=!me||me.email!==em;me={...(isNew?{langs:['ar-EG','en-US'],defLang:'ar-EG',spec:'Clinician',hospital:p.hd||''}:me),name,email:em};put('me',me).catch(()=>{});enter(isNew)})}catch{toast('Google sign-in could not be read')}}});
   google.accounts.id.renderButton($('#gbtn'),{theme:'filled_blue',size:'large',text:'continue_with',shape:'pill',width:300,logo_alignment:'left'});setTimeout(()=>{$('#gskel')?.classList.add('gone');$('#gbtn')?.classList.add('in')},350)}catch{$('#gskel')?.classList.add('gone');$('#gbtn').innerHTML='<p class="gerr">Could not reach Google. Check your internet connection and that RCGO is open at http://localhost:8080.</p>'}};
 
 /* schedule */
@@ -1473,7 +1483,7 @@ const _gdR=googleDialog;googleDialog=function(){const cid=gcid();if(!(LOCAL&&cid
  const run=()=>{if(h.has('error')){toast(h.get('error')==='access_denied'?'Google sign-in was cancelled or this account is not approved yet':'Google sign-in did not finish. Please try again');return}
   try{if(!st||h.get('state')!==st)throw 0;const b64=h.get('id_token').split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))));
    if(p.nonce!==nonce||p.aud!==gcid()||p.exp*1000<Date.now())throw 0;
-   const em=p.email,n=p.name||em,name=/^dr/i.test(n)?n:'Dr. '+n;
+   const em=p.email,n=p.name||em,name=/^dr/i.test(n)?n:'Dr. '+n;apiSession(h.get('id_token'));
    const d=$('#dlg');d.className='gch';d.innerHTML=signHead('Signing you in','Google confirmed your account.',1)+'<div class="gb2"></div>'+signFoot();d.showModal();d.onclose=()=>{d.className=''};
    signSuccess(d,name,em,()=>{const isNew=!me||me.email!==em;me={...(isNew?{langs:['ar-EG','en-US'],defLang:'ar-EG',spec:'Clinician',hospital:p.hd||''}:me),name,email:em};put('me',me).catch(()=>{});enter(isNew)})}
   catch{toast('Google sign-in could not be confirmed. Please try again')}};
@@ -1488,9 +1498,9 @@ function rtPaint(){const box=$('#ltext');if(!box)return;
 function rtStop(){if(!RT.on)return;RT.on=false;try{RT.ws&&RT.ws.readyState===1&&RT.ws.send(JSON.stringify({message_type:'input_audio_chunk',audio_base_64:'',commit:true,sample_rate:16000}))}catch{}
  setTimeout(()=>{try{RT.ws&&RT.ws.close()}catch{}RT.ws=null},1500);try{RT.proc&&RT.proc.disconnect();RT.src&&RT.src.disconnect();RT.ctx&&RT.ctx.close()}catch{}RT.st&&RT.st.getTracks().forEach(t=>t.stop());RT.ctx=RT.src=RT.proc=RT.st=null}
 async function rtStart(){RT.lines=[];RT.part='';RT.t0=Date.now();RT.on=true;rtPaint();
- try{const tr=await fetch('https://api.elevenlabs.io/v1/single-use-token/realtime_scribe',{method:'POST',headers:{'xi-api-key':ls.get('rcgo.k11')}});const tj=await tr.json();if(!tr.ok||!tj.token)throw new Error('token');
+ try{const tr=await sttToken();const tj=await tr.json();if(!tr.ok||!tj.token)throw new Error('token');
   if(!RT.on)return;
-  const q=new URLSearchParams({model_id:'scribe_v2_realtime',token:tj.token,audio_format:'pcm_16000',commit_strategy:'vad',include_timestamps:'true'});
+  const q=new URLSearchParams({model_id:'scribe_v2_realtime',token:tj.token,audio_format:'pcm_16000',commit_strategy:'vad',include_timestamps:'true',include_language_detection:'true'});
   const ws=new WebSocket('wss://api.elevenlabs.io/v1/speech-to-text/realtime?'+q);RT.ws=ws;
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
    if(m.message_type==='partial_transcript'){RT.part=m.text||'';rtPaint()}
@@ -1605,7 +1615,7 @@ const _rtStart2=rtStart;rtStart=async function(){RT.roles=[{t:0,role:'doctor'}];
 const roleAt=t=>{let r='doctor';for(const x of RT.roles){if(x.t<=t+0.15)r=x.role;else break}return r};
 scribe=async function(blob,dur){rec=false;clearInterval(tk);steps(0);const roles=RT.roles.slice();const used=roles.some(x=>x.role==='patient');
  const send=async terms=>{const f=new FormData();f.append('model_id','scribe_v2');f.append('file',blob,'consultation.webm');f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
-  return fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':ls.get('rcgo.k11')},body:f})};
+  return sttFetch(f)};
  try{let r=await send(true);if(!r.ok&&r.status<500)r=await send(false);const j=await r.json();if(!r.ok)throw new Error(j.detail?.message||'Transcription failed');
   const segs=[];let c=null;for(const w of j.words||[]){if(w.type!=='word')continue;const who=used?roleAt(w.start):(w.speaker_id||'speaker_0');if(!c||c.s!==who){c={s:who,words:[]};segs.push(c)}c.words.push({w:w.text,s:w.start,e:w.end})}
   await process(segs.map(g=>`${g.s}: ${g.words.map(x=>x.w).join(' ')}`).join('\n'),{duration:j.words?.length?j.words.at(-1).end:dur,segs,blob});
@@ -1633,7 +1643,7 @@ function srStart(){if(!SR)return false;srOn=true;const r=new SR();srec=r;r.conti
  try{r.start()}catch{return false}return true}
 function srStop(){srOn=false;try{srec&&srec.stop()}catch{}srec=null}
 const _startMicS=startMic;startMic=async function(){
- if(ls.get('rcgo.k11'))return _startMicS();
+ if(srv()||ls.get('rcgo.k11'))return _startMicS();
  if(!SR){$('#lhint').textContent='Open RCGO in Chrome or Edge to record, or use “Type instead”.';return}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
   chunks=[];mediaRec=new MediaRecorder(st);mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
@@ -1641,7 +1651,7 @@ const _startMicS=startMic;startMic=async function(){
    if(partial.trim()){lines.push({text:partial.trim(),lang:curLang,at:dur,end:dur,role:RT.role});partial=''}
    if(!lines.length){toast('No speech was heard. Check the microphone and speak after the timer starts.');closeStage();return}
    const blob=new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'});
-   if(ls.get('rcgo.kan'))return process(rawOf(),{duration:dur,blob});
+   if(srv()||ls.get('rcgo.kan'))return process(rawOf(),{duration:dur,blob});
    saveBasic(dur,blob)};
   mediaRec.start(1000);rec=true;t0=Date.now();clearInterval(tk);tk=setInterval(()=>$('#ltime').textContent=mmss((Date.now()-t0)/1000),250);
   srStart();$('#lhint').textContent='Listening in '+langBy(curLang).label+'. Every word appears as it is spoken.';paintLangs();
@@ -1651,7 +1661,7 @@ async function saveBasic(dur,blob){steps(0);steps(3);const id='r'+Date.now().toS
  const E=[];const recd={id,date:nowStamp(),duration:Math.round(dur||0),place:'Consultation',summary:'Word-for-word transcript. Add an Anthropic key in Settings to translate it and build the health record automatically.',languages:[...new Set(lines.map(l=>langBy(l.lang).label))].map(label=>({label,share:1})),turns,record:{chief_complaint:E,symptoms:E,signs:E,history:{medical:E,surgical:E,family:E,drug:E,allergy:E},examination:E,investigations:E,treatment:E,follow_up:E},prompts:[],coding:null,audio:blob?'idb':null,status:'draft'};
  try{if(blob)await putAudio(id,blob);const p={...target};p.recs=[...(p.recs||[]),recd];await savePatient(p);steps(4);closeStage();lines=[];paintMe();go('history',{p:p.id,r:id});toast('Saved to '+p.name+'’s folder')}catch(e){procFail(e.message||'Could not save')}}
 /* language buttons work in the app build when browser speech is used; Doctor/Patient switch keeps listening */
-paintLangs=(orig=>function(){if(LOCAL&&!ls.get('rcgo.k11')){const order=[...(me?.langs||[]),...LANGS.map(l=>l.code).filter(c=>!(me?.langs||[]).includes(c))];$('#langbar').innerHTML=order.map(c=>`<button data-lc2="${c}" aria-pressed="${c===curLang}">${langBy(c).label}</button>`).join('');return}return orig()})(paintLangs);
+paintLangs=(orig=>function(){if(LOCAL&&!srv()&&!ls.get('rcgo.k11')){const order=[...(me?.langs||[]),...LANGS.map(l=>l.code).filter(c=>!(me?.langs||[]).includes(c))];$('#langbar').innerHTML=order.map(c=>`<button data-lc2="${c}" aria-pressed="${c===curLang}">${langBy(c).label}</button>`).join('');return}return orig()})(paintLangs);
 $('#langbar').addEventListener('click',e=>{const b=e.target.closest('[data-lc2]');if(!b)return;curLang=b.dataset.lc2;paintLangs();if(srec){srOn=false;try{srec.stop()}catch{}setTimeout(()=>{if(rec)srStart()},250)}$('#lhint').textContent='Listening in '+langBy(curLang).label+'.'});
 const _closeStageS=closeStage;closeStage=function(){srStop();return _closeStageS()};
 }
