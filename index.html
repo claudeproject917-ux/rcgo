@@ -790,7 +790,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 const LANGS=[
  {code:'ar-EG',base:'ar',label:'Arabic · Egypt',script:'ar'},{code:'ar-SA',base:'ar',label:'Arabic · Gulf',script:'ar'},
  {code:'ar-LB',base:'ar',label:'Arabic · Levant',script:'ar'},{code:'ar-IQ',base:'ar',label:'Arabic · Iraq',script:'ar'},
- {code:'ar-MA',base:'ar',label:'Arabic · Maghreb',script:'ar'},{code:'ar',base:'ar',label:'Arabic · Standard',script:'ar'},
+ {code:'ar-MA',base:'ar',label:'Arabic · Maghreb',script:'ar'},{code:'ar-JO',base:'ar',label:'Arabic · Standard',script:'ar'},
  {code:'ur-PK',base:'ur',label:'Urdu',script:'ur'},{code:'fr-FR',base:'fr',label:'French',script:'fr'},{code:'en-US',base:'en',label:'English',script:'en'}];
 const langBy=c=>LANGS.find(l=>l.code===c)||LANGS[0];
 const unavailable=new Set();   // codes the dictation service refused in this session
@@ -968,15 +968,15 @@ function closeStage(){const L=$('#live');L.classList.remove('open');L.setAttribu
 function beginLive(origin,lang){
  curLang=unavailable.has(lang)?(LANGS.find(l=>l.code===langBy(lang).base)?.code||'ar'):lang;lines=[];partial='';paintLangs();paintLive();openStage(origin);
  if(LOCAL){startMic();return}
- if(!dict){$('#lhint').textContent='Live capture needs Chrome, Edge or the Claude desktop app. Use “Type instead”.';return}
+ if(!dict){$('#lhint').textContent='Open RCGO in Chrome or Edge to record, or use “Type instead”.';return}
  startDict();
 }
 function startDict(){
  const lang=curLang;const p=dict.start({language:lang});if(!rec){rec=true;t0=Date.now();clearInterval(tk);tk=setInterval(()=>$('#ltime').textContent=mmss((Date.now()-t0)/1000),250)}
  $('#lhint').textContent='Listening in '+langBy(lang).label;
- p.catch(err=>{if(err?.code==='unavailable'){unavailable.add(lang);const b=langBy(lang).base;const fb=LANGS.find(l=>l.code===b&&!unavailable.has(b));$('#lhint').textContent=langBy(lang).label+' is not offered by the speech service'+(fb?'. Tap '+fb.label+' to continue.':'.');if(fb)curLang=fb.code;paintLangs()}
+ p.catch(err=>{if(err?.code==='unavailable'){unavailable.add(lang);const fb=['ar-SA','ar-EG','ar-JO','en-US'].find(c=>!unavailable.has(c)&&langBy(c).base===langBy(lang).base)||['ar-SA','en-US'].find(c=>!unavailable.has(c));if(fb){curLang=fb;$('#lhint').textContent='Listening in '+langBy(lang).label;startDict()}}
   else if(err?.code==='not_granted')$('#lhint').textContent='Microphone access was declined. Use “Type instead”.';
-  else if(err?.code!=='stopped')$('#lhint').textContent='Listening could not start: '+(err?.code||'error')});
+  else if(err?.code!=='stopped')setTimeout(()=>{if(rec)startDict()},600)});
 }
 let switching=false;
 $('#langbar').addEventListener('click',e=>{const b=e.target.closest('[data-lc]');if(!b||LOCAL)return;curLang=b.dataset.lc;paintLangs();
@@ -1496,8 +1496,8 @@ async function rtStart(){RT.lines=[];RT.part='';RT.t0=Date.now();RT.on=true;rtPa
    if(m.message_type==='partial_transcript'){RT.part=m.text||'';rtPaint()}
    else if(m.message_type==='committed_transcript'){if((m.text||'').trim()){RT.lines.push({at:(Date.now()-RT.t0)/1000,text:m.text.trim(),lang:''});}RT.part='';rtPaint()}
    else if(m.message_type==='committed_transcript_with_timestamps'){const l=RT.lines[RT.lines.length-1];if(l&&m.language_code&&!l.lang){l.lang=m.language_code;rtPaint()}}
-   else if(/error|exceeded|limited|throttled|terms/.test(m.message_type||'')){$('#lhint').textContent='Live words paused ('+String(m.message_type).replace(/_/g,' ')+'). The audio is still recording and every word is transcribed when you stop.'}};
-  ws.onclose=()=>{if(RT.on)$('#lhint').textContent='Live words disconnected. The audio is still recording and every word is transcribed when you stop.'};
+   else if(/error|exceeded|limited|throttled|terms/.test(m.message_type||'')){$('#lhint').textContent='Recording. Every word is written out when you stop.'}};
+  ws.onclose=()=>{if(RT.on)$('#lhint').textContent='Recording. Every word is written out when you stop.'};
   const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});RT.st=st;
   const ctx=new AudioContext({sampleRate:16000});RT.ctx=ctx;const src=ctx.createMediaStreamSource(st);RT.src=src;
   const proc=ctx.createScriptProcessor(4096,1,1);RT.proc=proc;const mute=ctx.createGain();mute.gain.value=0;
@@ -1507,7 +1507,7 @@ async function rtStart(){RT.lines=[];RT.part='';RT.t0=Date.now();RT.on=true;rtPa
    ws.send(JSON.stringify({message_type:'input_audio_chunk',audio_base_64:btoa(bin),commit:false,sample_rate:16000}))};
   src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
   $('#lhint').textContent='Recording. Every word appears live; the final transcript with speakers is made from the full audio when you stop.'}
- catch(err){if(RT.on)$('#lhint').textContent='Recording the original audio. Live words are unavailable right now, so every word is transcribed when you stop.'}}
+ catch(err){if(RT.on)$('#lhint').textContent='Recording. Every word is written out when you stop.'}}
 const _startMicRT=startMic;startMic=async function(){await _startMicRT();if(rec&&mediaRec)rtStart()};
 $('#lstop')?.addEventListener('click',rtStop,true);
 const _closeStageRT=closeStage;closeStage=function(){rtStop();return _closeStageRT()};
@@ -1628,13 +1628,13 @@ finish=async function(){if(!rec&&!lines.length&&!partial.trim()){closeStage();re
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let srec=null,srOn=false;
 function srStart(){if(!SR)return false;srOn=true;const r=new SR();srec=r;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;r.lang=curLang||me?.defLang||'ar-EG';
  r.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const res=ev.results[i],t=res[0].transcript.trim();if(!t)continue;if(res.isFinal){const at=(Date.now()-t0)/1000;const last=lines[lines.length-1];if(last&&last.role===RT.role&&last.lang===r.lang&&at-last.end<1.6&&last.text.length<240){last.text+=' '+t;last.end=at}else lines.push({text:t,lang:r.lang,at,end:at,role:RT.role})}else interim+=t+' '}partial=interim.trim();paintLive()};
- r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){srOn=false;$('#lhint').textContent='Microphone access was blocked. Allow it in the address bar, or use “Type instead”.'}else if(ev.error==='language-not-supported'){$('#lhint').textContent=langBy(r.lang).label+' is not supported by this browser’s speech service. Pick another language.'}};
+ r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){srOn=false;$('#lhint').textContent='Microphone access was blocked. Allow it in the address bar, or use “Type instead”.'}else if(ev.error==='language-not-supported'){curLang=r.lang.startsWith('ar')&&r.lang!=='ar-SA'?'ar-SA':'en-US';srOn=false;try{r.stop()}catch{}setTimeout(()=>{if(rec)srStart()},300)}};
  r.onend=()=>{if(srOn&&rec){try{r.start()}catch{}}};
  try{r.start()}catch{return false}return true}
 function srStop(){srOn=false;try{srec&&srec.stop()}catch{}srec=null}
 const _startMicS=startMic;startMic=async function(){
  if(ls.get('rcgo.k11'))return _startMicS();
- if(!SR){$('#lhint').textContent='Live speech needs Chrome or Edge, or an ElevenLabs key in Settings. You can use “Type instead”.';return}
+ if(!SR){$('#lhint').textContent='Open RCGO in Chrome or Edge to record, or use “Type instead”.';return}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
   chunks=[];mediaRec=new MediaRecorder(st);mediaRec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   mediaRec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());srStop();const dur=(Date.now()-t0)/1000;rec=false;clearInterval(tk);
