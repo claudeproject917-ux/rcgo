@@ -2614,6 +2614,70 @@ window.__wp=()=>{wstep=Math.min(2,wstep+1);wpaint()};
 /* v24b: white logo on dark backgrounds */
 ;(function(){function dual(){document.querySelectorAll('#welcome .wlogo img:not(.lgc):not(.lgw),#auth .authmark img:not(.lgc):not(.lgw),.pgfoot img:not(.lgc):not(.lgw)').forEach(im=>{if(im.src!==LOGO_FULL)return;im.classList.add('lgc');const w=document.createElement('img');w.src=LOGO_LIGHT;w.alt='';w.setAttribute('aria-hidden','true');w.className='lgw';im.after(w)})}
 dual();setTimeout(dual,500);setTimeout(dual,2000);const pg=document.getElementById('page');if(pg)new MutationObserver(()=>setTimeout(dual,60)).observe(pg,{childList:true});})();
+
+/* ===== v25: single-choice language chooser, gate before sign-in, Arabic accents as languages ===== */
+;(function(){
+const T25={
+ ar:{"Choose language":"اختر اللغة","Choose your language":"اختر لغتك","You can change this later in Settings.":"يمكنك تغييرها لاحقاً من الإعدادات.","Arabic and its accents":"العربية ولهجاتها","Other languages":"لغات أخرى","Language changed":"تم تغيير اللغة","Choose the language for every screen in RCGO. Arabic accents also set the accent RCGO listens for first.":"اختر لغة كل شاشات RCGO. اختيار لهجة عربية يجعلها أيضاً اللهجة التي يستمع لها RCGO أولاً.","Current language":"اللغة الحالية","Selected":"محدد","Standard Arabic":"العربية الفصحى","Egyptian Arabic":"العربية المصرية","Gulf Arabic":"العربية الخليجية","Levantine Arabic":"العربية الشامية","Iraqi Arabic":"العربية العراقية","Maghrebi Arabic":"العربية المغاربية","English":"الإنجليزية","Urdu":"الأردية","French":"الفرنسية","Welcome to RCGO":"مرحباً بك في RCGO"},
+ ur:{"Choose language":"زبان منتخب کریں","Choose your language":"اپنی زبان منتخب کریں","You can change this later in Settings.":"آپ اسے بعد میں ترتیبات سے بدل سکتے ہیں۔","Arabic and its accents":"عربی اور اس کے لہجے","Other languages":"دیگر زبانیں","Language changed":"زبان بدل دی گئی","Choose the language for every screen in RCGO. Arabic accents also set the accent RCGO listens for first.":"RCGO کی ہر اسکرین کی زبان منتخب کریں۔ عربی لہجہ منتخب کرنے سے RCGO پہلے اسی لہجے کو سنتا ہے۔","Current language":"موجودہ زبان","Selected":"منتخب","Standard Arabic":"فصیح عربی","Egyptian Arabic":"مصری عربی","Gulf Arabic":"خلیجی عربی","Levantine Arabic":"شامی عربی","Iraqi Arabic":"عراقی عربی","Maghrebi Arabic":"مغربی عربی","English":"انگریزی","Urdu":"اردو","French":"فرانسیسی","Welcome to RCGO":"RCGO میں خوش آمدید"},
+ fr:{"Choose language":"Choisir la langue","Choose your language":"Choisissez votre langue","You can change this later in Settings.":"Vous pourrez la modifier plus tard dans les Paramètres.","Arabic and its accents":"L'arabe et ses accents","Other languages":"Autres langues","Language changed":"Langue modifiée","Choose the language for every screen in RCGO. Arabic accents also set the accent RCGO listens for first.":"Choisissez la langue de tous les écrans de RCGO. Un accent arabe devient aussi l'accent écouté en priorité.","Current language":"Langue actuelle","Selected":"Sélectionnée","Standard Arabic":"Arabe standard","Egyptian Arabic":"Arabe égyptien","Gulf Arabic":"Arabe du Golfe","Levantine Arabic":"Arabe levantin","Iraqi Arabic":"Arabe irakien","Maghrebi Arabic":"Arabe maghrébin","English":"Anglais","Urdu":"Ourdou","French":"Français","Welcome to RCGO":"Bienvenue sur RCGO"}};
+try{for(const l in T25)Object.assign(UI_BUILTIN[l],T25[l]);Object.keys(T25.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};uiCache=new Map();uiPat=null}}catch(e){}
+const LC25=[
+ {id:'en',ui:'en',rec:'en-US',name:'English',en:'English',tag:'EN',c:'#1d5bd0',g:0},
+ {id:'ar',ui:'ar',rec:'ar-JO',name:'العربية الفصحى',en:'Standard Arabic',tag:'ع',c:'#1d8b68',g:1},
+ {id:'ar-EG',ui:'ar',rec:'ar-EG',name:'العربية المصرية',en:'Egyptian Arabic',tag:'مصر',c:'#c2410c',g:1},
+ {id:'ar-SA',ui:'ar',rec:'ar-SA',name:'العربية الخليجية',en:'Gulf Arabic',tag:'خليج',c:'#0f9bb3',g:1},
+ {id:'ar-LB',ui:'ar',rec:'ar-LB',name:'العربية الشامية',en:'Levantine Arabic',tag:'شام',c:'#7b5cd6',g:1},
+ {id:'ar-IQ',ui:'ar',rec:'ar-IQ',name:'العربية العراقية',en:'Iraqi Arabic',tag:'عراق',c:'#b45309',g:1},
+ {id:'ar-MA',ui:'ar',rec:'ar-MA',name:'العربية المغاربية',en:'Maghrebi Arabic',tag:'مغرب',c:'#d64545',g:1},
+ {id:'ur',ui:'ur',rec:'ur-PK',name:'اردو',en:'Urdu',tag:'اُ',c:'#059669',g:2},
+ {id:'fr',ui:'fr',rec:'fr-FR',name:'Français',en:'French',tag:'FR',c:'#2563eb',g:2}];
+window.LC25=LC25;
+const curChoice=()=>{const s=localStorage.getItem('rcgo.uichoice');if(s&&LC25.some(x=>x.id===s))return s;const u=uiLang||'en';return (LC25.find(x=>x.ui===u)||LC25[0]).id};
+const tx=(k,ui)=>ui&&ui!=='en'&&UI_BUILTIN[ui]&&UI_BUILTIN[ui][k]||k;
+const RTLL=new Set(['ar','ur']);
+function applyRec(c){try{localStorage.setItem('rcgo.recpref',c.rec);if(me&&c.rec){if(!(me.langs||[]).includes(c.rec))me.langs=[c.rec,...(me.langs||[])];if(c.ui!=='en'||!me.defLang)me.defLang=c.rec;put('me',me).catch(()=>{})}}catch(e){}}
+function chooseLang(id){const c=LC25.find(x=>x.id===id)||LC25[0];localStorage.setItem('rcgo.uichoice',c.id);applyRec(c);if((uiLang||'en')!==c.ui)setUiLang(c.ui);else{try{uiApply()}catch(e){}}return c}
+/* the chooser itself */
+function chooser(host,opt){opt=opt||{};let sel=opt.preselect||curChoice();const groups=[[0,'English'],[1,'Arabic and its accents'],[2,'Other languages']];
+ host.innerHTML=`<div class="lc" data-noi18n>${groups.map(([g,h])=>`<div class="lcg"><div class="lch" data-k="${h}">${h}</div><div class="lcgrid" role="radiogroup">${LC25.filter(x=>x.g===g).map((x,i)=>`<button type="button" role="radio" class="lco" data-id="${x.id}" aria-checked="${x.id===sel}" style="--lc:${x.c};--i:${i}"><span class="lctag" dir="auto">${x.tag}</span><span class="lct"><b dir="auto">${x.name}</b><small data-k="${x.en}">${x.en}</small></span><span class="lcr" aria-hidden="true"></span></button>`).join('')}</div></div>`).join('')}
+ <div class="lcfoot"><p class="lcnote" data-k="You can change this later in Settings.">You can change this later in Settings.</p><button type="button" class="btn lcgo" data-k="Choose language">Choose language</button></div></div>`;
+ const lc=host.querySelector('.lc');
+ const paint=()=>{const c=LC25.find(x=>x.id===sel);const ui=c?c.ui:'en';lc.querySelectorAll('.lco').forEach(b=>b.setAttribute('aria-checked',b.dataset.id===sel));
+  const pv=opt.preview?ui:(uiLang||'en');lc.querySelectorAll('[data-k]').forEach(e=>{e.textContent=tx(e.dataset.k,pv)});lc.querySelectorAll('.lco').forEach(b=>{const sm=b.querySelector('small'),bb=b.querySelector('b');sm.hidden=sm.textContent.trim()===bb.textContent.trim()});if(opt.preview){lc.dir=RTLL.has(ui)?'rtl':'ltr';opt.preview(ui)}
+  const go=lc.querySelector('.lcgo');go.disabled=!!opt.needChange&&sel===curChoice()};
+ lc.addEventListener('click',e=>{const b=e.target.closest('.lco');if(b){sel=b.dataset.id;b.animate([{transform:'scale(.96)'},{transform:'scale(1.02)'},{transform:'none'}],{duration:380,easing:'cubic-bezier(.3,1.25,.45,1)'});paint();return}
+  const g=e.target.closest('.lcgo');if(g&&!g.disabled){opt.onChoose&&opt.onChoose(sel)}});
+ lc.addEventListener('keydown',e=>{if(!/Arrow/.test(e.key))return;const bs=[...lc.querySelectorAll('.lco')];let i=bs.findIndex(b=>b.dataset.id===sel);i=(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;sel=bs[i].dataset.id;bs[i].focus();paint();e.preventDefault()});
+ paint();return {repaint:()=>{if(opt.needChange)sel=curChoice();paint()}}}
+/* gate before sign-in */
+function gate(){if(localStorage.getItem('rcgo.uichoice'))return;const auth=document.getElementById('auth');if(!auth||auth.hidden)return;if(document.getElementById('langgate'))return;
+ const g=document.createElement('section');g.id='langgate';g.setAttribute('aria-label','Choose your language');
+ g.innerHTML=`<div class="lgbg" aria-hidden="true"><i></i><i></i><i></i></div><div class="lgcard"><div class="lglogo"><img class="lgc" src="${LOGO_FULL}" alt="RCGO"><img class="lgw" src="${LOGO_LIGHT}" alt="" aria-hidden="true"></div><div class="lgglobe" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5"/></svg></div><h1 class="lgt">Choose your language</h1><p class="lgsub" dir="auto">اختر لغتك · اپنی زبان منتخب کریں · Choisissez votre langue</p><div class="lghost"></div></div>`;
+ g.setAttribute('data-noi18n','');document.body.appendChild(g);auth.setAttribute('aria-hidden','true');
+ const t=g.querySelector('.lgt');
+ chooser(g.querySelector('.lghost'),{preselect:'en',preview:ui=>{t.textContent=tx('Choose your language',ui);g.querySelector('.lgcard').dir=RTLL.has(ui)?'rtl':'ltr'},onChoose:id=>{chooseLang(id);const card=g.querySelector('.lgcard');card.classList.add('lgout');g.classList.add('out');auth.removeAttribute('aria-hidden');auth.classList.remove('authin');void auth.offsetWidth;auth.classList.add('authin');setTimeout(()=>{g.remove();auth.classList.remove('authin')},900)}});
+ setTimeout(()=>g.querySelector('.lco[aria-checked=true]')?.focus(),900)}
+window.__gate=()=>{localStorage.removeItem('rcgo.uichoice');gate()};
+/* Settings card */
+paintUiCard=function(){const c=document.getElementById('uicard');if(c&&c.__ch)c.__ch.repaint();try{uiStatus(uiState)}catch(e){}};
+const _rs25=renderSettings;renderSettings=function(){_rs25();const c=document.getElementById('uicard');if(!c)return;c.onclick=null;
+ c.innerHTML=`<h4>Choose language</h4><p class="muted small">Choose the language for every screen in RCGO. Arabic accents also set the accent RCGO listens for first.</p><div class="lchost"></div><span class="small muted" id="uistat" hidden></span>`;
+ c.__ch=chooser(c.querySelector('.lchost'),{needChange:true,onChoose:id=>{chooseLang(id);setTimeout(()=>{c.__ch&&c.__ch.repaint();toast(uiLook('Language changed')||'Language changed')},350)}});
+ try{if(uiLang&&uiLang!=='en')uiApply(c)}catch(e){}};
+/* new accounts start with the accent picked on the language screen */
+const _wel25=welcome;welcome=function(){try{const r=localStorage.getItem('rcgo.recpref');if(me&&r&&r!=='en-US'){if(!(me.langs||[]).includes(r))me.langs=[r,...(me.langs||[])];me.defLang=r}}catch(e){}return _wel25.apply(this,arguments)};
+/* the welcome title is no longer split into letters, so Arabic and names keep their order */
+const fixT=()=>{const h=document.getElementById('wtitle');if(h&&h.querySelector('.wl')){const t=h.getAttribute('aria-label')||h.textContent;h.removeAttribute('aria-label');h.textContent=t;try{uiApply(h)}catch(e){}h.classList.remove('wtin');void h.offsetWidth;h.classList.add('wtin')}};
+const wt=document.getElementById('wtitle');if(wt)new MutationObserver(fixT).observe(wt,{childList:true});
+gate();setTimeout(gate,300);
+})();
+
+/* v25 welcome i18n */
+;(function(){const M={"ar": {"Record": "التسجيل", "Understand": "الفهم", "Document": "التوثيق", "Code": "الترميز", "Authorise": "الموافقة", "Submit": "الإرسال", "Talk naturally in Arabic dialects, Urdu, French or English. Switch language mid-sentence.": "تحدّث بشكل طبيعي باللهجات العربية أو الأردية أو الفرنسية أو الإنجليزية، وبدّل اللغة في منتصف الجملة.", "Colloquial words and accents become Standard English, with the original kept beside it.": "تتحول الكلمات العامية واللكنات إلى إنجليزية فصحى، مع الاحتفاظ بالأصل بجانبها.", "Chief complaint to follow-up, filed as a structured record in the patient folder.": "من الشكوى الرئيسية إلى المتابعة، يُحفظ سجلاً منظماً في ملف المريض.", "ICD-10-CM diagnoses and CPT services suggested from what was said.": "اقتراح تشخيصات ICD-10-CM وخدمات CPT مما قيل.", "Imaging that needs payer approval is flagged and the request drafted.": "يتم تمييز التصوير الذي يحتاج موافقة الجهة الدافعة وإعداد الطلب.", "Claims readiness shows what blocks each visit before it reaches the payer.": "تُظهر جاهزية المطالبات ما يعيق كل زيارة قبل وصولها إلى الجهة الدافعة.", "Speech": "الكلام", "Codes": "الرموز", "Claim": "المطالبة", "Go to dashboard": "الانتقال إلى لوحة التحكم", "Sign up with Google": "التسجيل باستخدام Google", "Search": "بحث", "Overview": "نظرة عامة", "Languages": "اللغات", "Profile": "الملف الشخصي", "Name": "الاسم", "Hospital": "المستشفى", "Back": "رجوع", "Continue": "متابعة", "Your account is ready. Three short steps set up your workspace, then a guided tour shows you around.": "حسابك جاهز. ثلاث خطوات قصيرة لإعداد مساحة عملك، ثم جولة إرشادية تعرّفك على التطبيق.", "From conversation to claim": "من المحادثة إلى المطالبة", "Six steps RCGO handles for every consultation.": "ست خطوات يتولاها RCGO لكل استشارة."}, "ur": {"Record": "ریکارڈ", "Understand": "سمجھنا", "Document": "دستاویز", "Code": "کوڈ", "Authorise": "منظوری", "Submit": "جمع کرائیں", "Talk naturally in Arabic dialects, Urdu, French or English. Switch language mid-sentence.": "عربی بولیوں، اردو، فرانسیسی یا انگریزی میں فطری انداز میں بات کریں۔ جملے کے بیچ میں زبان بدلیں۔", "Colloquial words and accents become Standard English, with the original kept beside it.": "عام بول چال کے الفاظ اور لہجے معیاری انگریزی بن جاتے ہیں، اور اصل ساتھ محفوظ رہتا ہے۔", "Chief complaint to follow-up, filed as a structured record in the patient folder.": "بنیادی شکایت سے فالو اپ تک، مریض کے فولڈر میں ایک منظم ریکارڈ کے طور پر محفوظ۔", "ICD-10-CM diagnoses and CPT services suggested from what was said.": "جو کہا گیا اس سے ICD-10-CM تشخیص اور CPT خدمات تجویز کی جاتی ہیں۔", "Imaging that needs payer approval is flagged and the request drafted.": "جس امیجنگ کے لیے ادائیگی کنندہ کی منظوری درکار ہو اسے نشان زد کر کے درخواست تیار کی جاتی ہے۔", "Claims readiness shows what blocks each visit before it reaches the payer.": "کلیم کی تیاری دکھاتی ہے کہ ہر وزٹ کو ادائیگی کنندہ تک پہنچنے سے پہلے کیا روک رہا ہے۔", "Speech": "گفتگو", "Codes": "کوڈز", "Claim": "کلیم", "Go to dashboard": "ڈیش بورڈ پر جائیں", "Sign up with Google": "Google کے ساتھ سائن اپ کریں", "Search": "تلاش", "Overview": "جائزہ", "Languages": "زبانیں", "Profile": "پروفائل", "Name": "نام", "Hospital": "ہسپتال", "Back": "واپس", "Continue": "جاری رکھیں", "Your account is ready. Three short steps set up your workspace, then a guided tour shows you around.": "آپ کا اکاؤنٹ تیار ہے۔ تین مختصر مراحل آپ کی ورک اسپیس تیار کرتے ہیں، پھر ایک رہنما دورہ آپ کو ایپ دکھاتا ہے۔", "From conversation to claim": "گفتگو سے کلیم تک", "Six steps RCGO handles for every consultation.": "چھ مراحل جو RCGO ہر مشاورت کے لیے سنبھالتا ہے۔"}, "fr": {"Record": "Enregistrer", "Understand": "Comprendre", "Document": "Documenter", "Code": "Coder", "Authorise": "Autoriser", "Submit": "Soumettre", "Talk naturally in Arabic dialects, Urdu, French or English. Switch language mid-sentence.": "Parlez naturellement en dialectes arabes, ourdou, français ou anglais. Changez de langue en pleine phrase.", "Colloquial words and accents become Standard English, with the original kept beside it.": "Les mots familiers et les accents deviennent de l'anglais standard, avec l'original conservé à côté.", "Chief complaint to follow-up, filed as a structured record in the patient folder.": "Du motif de consultation au suivi, classé en dossier structuré dans le dossier du patient.", "ICD-10-CM diagnoses and CPT services suggested from what was said.": "Diagnostics CIM-10-CM et actes CPT suggérés à partir de ce qui a été dit.", "Imaging that needs payer approval is flagged and the request drafted.": "L'imagerie nécessitant l'accord du payeur est signalée et la demande rédigée.", "Claims readiness shows what blocks each visit before it reaches the payer.": "La préparation des demandes montre ce qui bloque chaque visite avant qu'elle n'atteigne le payeur.", "Speech": "Parole", "Codes": "Codes", "Claim": "Demande", "Go to dashboard": "Aller au tableau de bord", "Sign up with Google": "S'inscrire avec Google", "Search": "Rechercher", "Overview": "Aperçu", "Languages": "Langues", "Profile": "Profil", "Name": "Nom", "Hospital": "Hôpital", "Back": "Retour", "Continue": "Continuer", "Your account is ready. Three short steps set up your workspace, then a guided tour shows you around.": "Votre compte est prêt. Trois courtes étapes configurent votre espace, puis une visite guidée vous fait découvrir l'application.", "From conversation to claim": "De la conversation à la demande", "Six steps RCGO handles for every consultation.": "Six étapes que RCGO gère pour chaque consultation."}};for(const l in M){Object.assign(UI_BUILTIN[l],M[l]);}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null;}catch(e){}try{uiApply()}catch(e){}}})();
+
+/* v25 accent labels */
+;(function(){const M={"ar": {"Arabic · Standard": "العربية · الفصحى", "Arabic · Egypt": "العربية · مصر", "Arabic · Gulf": "العربية · الخليج", "Arabic · Levant": "العربية · الشام", "Arabic · Iraq": "العربية · العراق", "Arabic · Maghreb": "العربية · المغرب العربي"}, "ur": {"Arabic · Standard": "عربی · فصیح", "Arabic · Egypt": "عربی · مصر", "Arabic · Gulf": "عربی · خلیج", "Arabic · Levant": "عربی · شام", "Arabic · Iraq": "عربی · عراق", "Arabic · Maghreb": "عربی · مغرب"}, "fr": {"Arabic · Standard": "Arabe · standard", "Arabic · Egypt": "Arabe · Égypte", "Arabic · Gulf": "Arabe · Golfe", "Arabic · Levant": "Arabe · Levant", "Arabic · Iraq": "Arabe · Irak", "Arabic · Maghreb": "Arabe · Maghreb"}};for(const l in M){Object.assign(UI_BUILTIN[l],M[l]);}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null;}catch(e){}try{uiApply()}catch(e){}}})();
 }
 </script>
 <style id="pro23">
@@ -2832,6 +2896,49 @@ html.nomotion .lgs::after,html.nomotion #auth .aur::after,html.nomotion #auth .a
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lgw{display:inline-block!important}:root:not([data-theme=light]) .lgc{display:none!important}}
 :root[data-theme=dark] .lgw{display:inline-block!important}:root[data-theme=dark] .lgc{display:none!important}
 #welcome .wlogo img{height:46px;width:auto}#auth .authmark img.lgw{height:72px;width:auto}.pgfoot img.lgw{height:18px;width:auto}
+</style>
+<style id="pro25">
+/* ===== v25 language chooser ===== */
+#wtitle.wtin{animation:wtIn 1s var(--ease) both}
+@keyframes wtIn{from{opacity:0;transform:translateY(14px);filter:blur(8px);letter-spacing:.02em}to{opacity:1;transform:none;filter:none}}
+.lc{display:grid;gap:16px}
+.lch{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.lc[dir=rtl] .lch{letter-spacing:0}
+.lcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.lco{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:start;color:var(--ink);transition:border-color .3s,box-shadow .4s var(--ease),background .3s,transform .4s var(--spring2);animation:lcIn .6s var(--ease) both;animation-delay:calc(var(--i)*45ms + .1s)}
+@keyframes lcIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.lco:hover{border-color:color-mix(in srgb,var(--lc) 50%,var(--line));transform:translateY(-2px);box-shadow:0 12px 26px -18px var(--lc)}
+.lco[aria-checked=true]{border-color:var(--lc);background:linear-gradient(135deg,color-mix(in srgb,var(--lc) 14%,var(--card)),var(--card));box-shadow:0 0 0 3px color-mix(in srgb,var(--lc) 18%,transparent),0 14px 30px -18px var(--lc)}
+.lctag{flex:none;min-width:40px;height:40px;padding:0 6px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,var(--lc),color-mix(in srgb,var(--lc) 65%,#000));box-shadow:0 6px 14px -8px var(--lc)}
+.lct{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.3}
+.lct b{font-size:15px}.lct small{color:var(--mute);font-size:12.5px}
+.lcr{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);position:relative;transition:border-color .3s}
+.lcr::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--lc);transform:scale(0);transition:transform .45s var(--spring2)}
+.lco[aria-checked=true] .lcr{border-color:var(--lc)}.lco[aria-checked=true] .lcr::after{transform:scale(1)}
+.lcfoot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:4px}
+.lcnote{margin:0;color:var(--mute);font-size:13.5px;display:flex;align-items:center;gap:8px}
+.lcnote::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16h.01' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16h.01' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.lcgo{min-width:190px}
+.lcgo:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+/* gate */
+#langgate{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:24px;overflow:auto;background:radial-gradient(900px 620px at 10% 0%,#1a4fae66,transparent 60%),radial-gradient(820px 620px at 95% 105%,#1d8b6866,transparent 62%),linear-gradient(160deg,#060f20,#0a1a33 50%,#071d34);transition:opacity .7s var(--ease),visibility .7s}
+#langgate.out{opacity:0;visibility:hidden;pointer-events:none}
+#langgate .lgbg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.45;animation:orb 18s ease-in-out infinite alternate}
+#langgate .lgbg i:nth-child(1){width:420px;height:420px;background:#1a4fae;left:-120px;top:-100px}
+#langgate .lgbg i:nth-child(2){width:360px;height:360px;background:#1d8b68;right:-100px;bottom:-80px;animation-delay:-6s}
+#langgate .lgbg i:nth-child(3){width:260px;height:260px;background:#2a6fdb;left:45%;top:40%;opacity:.2;animation-delay:-11s}
+#langgate .lgcard{position:relative;width:min(760px,100%);padding:clamp(24px,4vw,44px);border-radius:28px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid color-mix(in srgb,#fff 10%,var(--line));box-shadow:0 50px 110px -40px #000d;text-align:center;animation:cardIn 1s .15s var(--ease) both}
+#langgate .lgcard.lgout{transform:translateY(-14px) scale(.96);filter:blur(8px);opacity:0;transition:all .6s var(--ease)}
+#langgate .lglogo{display:flex;justify-content:center;margin-bottom:10px}
+#langgate .lglogo img{height:44px;width:auto;filter:drop-shadow(0 6px 18px #0006);animation:spIn 1s var(--ease) both}
+#langgate .lgglobe{width:58px;height:58px;margin:8px auto 14px;border-radius:18px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#1d5bd0,#1d8b68);box-shadow:0 14px 30px -12px #1d5bd0;animation:lgspin 14s linear infinite}
+@keyframes lgspin{0%{transform:rotate(0)}50%{transform:rotate(8deg)}100%{transform:rotate(0)}}
+#langgate h1{margin:0 0 6px;font-size:clamp(26px,3.2vw,36px);color:var(--ink);animation:fup .8s .3s var(--ease) both}
+#langgate .lgsub{margin:0 0 26px;color:var(--mute);font-size:14px;animation:fup .8s .4s var(--ease) both}
+#langgate .lc{text-align:start}
+#auth.authin .authcard,#auth.authin .aur>div{animation:fup .9s var(--ease) both}
+@media (max-width:600px){.lcgrid{grid-template-columns:1fr}.lcfoot{flex-direction:column;align-items:stretch}.lcgo{width:100%}}
+
 </style>
 </body>
 </html>
