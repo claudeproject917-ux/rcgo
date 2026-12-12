@@ -119,6 +119,17 @@ export default {
       return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', ...cors(origin) } });
     }
 
+    // Free transcription (Groq Whisper). Needs the GROQ_KEY secret.
+    if (path === '/stt-free') {
+      if (!env.GROQ_KEY) return json({ error: 'free_stt_not_configured' }, 503, origin);
+      const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + env.GROQ_KEY, 'content-type': req.headers.get('content-type') },
+        body: req.body,
+      });
+      return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', ...cors(origin) } });
+    }
+
     // Health record, translation and coding.
     if (path === '/claude') {
       const { prompt } = await req.json().catch(() => ({}));
