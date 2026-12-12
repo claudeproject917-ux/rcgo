@@ -3,7 +3,9 @@
 // Secrets to set in Cloudflare (Settings > Variables and Secrets): ELEVENLABS_KEY, ANTHROPIC_KEY (SESSION_SECRET optional)
 // Optional plain variable: ALLOWED_EMAILS (comma-separated). Empty means any Google account.
 // Email codes for new accounts (free Brevo plan, 300 emails a day): secret BREVO_KEY, plain variable MAIL_FROM
-// (an address you verified as a sender in Brevo). Without them the app shows the code on screen for testing.
+// (an address you verified as a sender in Brevo). Or EmailJS (sends from your own Gmail, no phone check):
+// plain variables EMAILJS_SERVICE, EMAILJS_TEMPLATE, EMAILJS_PUBLIC and secret EMAILJS_PRIVATE.
+// Without either, the app shows the code on screen for testing.
 
 const GOOGLE_CLIENT_ID = '924668638228-s15jn53pu9onq5chsjqpfb4jpinnek49.apps.googleusercontent.com';
 const ORIGINS = ['https://claudeproject917-ux.github.io', 'http://localhost:8080', 'http://localhost'];
@@ -60,7 +62,8 @@ export default {
     if (path === '/email-code') {
       const { email, purpose } = await req.json().catch(() => ({}));
       if (!/^\S+@\S+\.\S+$/.test(email || '')) return json({ error: 'Enter a valid email' }, 400, origin);
-      if (!env.BREVO_KEY || !env.MAIL_FROM) return json({ error: 'email_not_configured' }, 503, origin);
+      const viaEmailJS = !!(env.EMAILJS_SERVICE && env.EMAILJS_TEMPLATE && env.EMAILJS_PUBLIC);
+      if (!viaEmailJS && (!env.BREVO_KEY || !env.MAIL_FROM)) return json({ error: 'email_not_configured' }, 503, origin);
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
       const exp = Date.now() + 10 * 60e3;
       const secret = env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''));
@@ -70,6 +73,12 @@ export default {
         <h2 style="color:#0b1b2e;margin:0 0 8px">Your RCGO code</h2><p style="color:#566a80">Use this code to ${what}. It expires in 10 minutes.</p>
         <div style="font-size:34px;letter-spacing:10px;font-weight:700;color:#0a8791;background:#ecf3f8;border-radius:12px;padding:16px;text-align:center">${code}</div>
         <p style="color:#8ea2bb;font-size:12px;margin-top:18px">If you did not ask for this, you can ignore this email.</p></div>`;
+      if (viaEmailJS) {
+        const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ service_id: env.EMAILJS_SERVICE, template_id: env.EMAILJS_TEMPLATE, user_id: env.EMAILJS_PUBLIC, accessToken: env.EMAILJS_PRIVATE, template_params: { to_email: email, code, purpose: what } }) });
+        if (!r.ok) return json({ error: 'The email could not be sent' }, 502, origin);
+        return json({ token }, 200, origin);
+      }
       const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_KEY, 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({ sender: { email: env.MAIL_FROM, name: 'RCGO' }, to: [{ email }], subject: 'Your RCGO code: ' + code, htmlContent: html }) });
       if (!r.ok) return json({ error: 'The email could not be sent' }, 502, origin);
