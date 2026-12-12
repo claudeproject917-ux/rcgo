@@ -1020,7 +1020,7 @@ async function startMic(){
   mediaRec.start(1000);rec=true;t0=Date.now();clearInterval(tk);tk=setInterval(()=>$('#ltime').textContent=mmss((Date.now()-t0)/1000),250);
   $('#lhint').textContent='Recording original audio. ElevenLabs transcribes every word when you stop.';$('#ltext').innerHTML='<div class="lempty">Recording. The full word-by-word transcript appears when you stop.</div>';
  }catch{toast('The microphone is not available');closeStage()}}
-const KEYTERMS=['CBC','CRP','HbA1c','ECG','ultrasound','metformin','Glucophage','Panadol','Doliprane','Augmentin','Concor','amlodipine','salbutamol','Ventolin','nebulizer','ciprofloxacin','right iliac fossa','rebound tenderness','papilledema','dorsalis pedis'];
+const KEYTERMS=["CBC", "CRP", "HbA1c", "ECG", "ultrasound", "metformin", "Glucophage", "Panadol", "Doliprane", "Augmentin", "Concor", "amlodipine", "salbutamol", "Ventolin", "nebulizer", "ciprofloxacin", "right iliac fossa", "rebound tenderness", "papilledema", "dorsalis pedis", "paracetamol", "ibuprofen", "Brufen", "Voltaren", "diclofenac", "amoxicillin", "azithromycin", "Zithromax", "ceftriaxone", "omeprazole", "esomeprazole", "Nexium", "pantoprazole", "insulin", "Lantus", "NovoRapid", "gliclazide", "sitagliptin", "Januvia", "empagliflozin", "Jardiance", "atorvastatin", "Lipitor", "rosuvastatin", "Crestor", "bisoprolol", "losartan", "valsartan", "lisinopril", "furosemide", "Lasix", "aspirin", "clopidogrel", "Plavix", "warfarin", "apixaban", "Eliquis", "rivaroxaban", "Xarelto", "levothyroxine", "Euthyrox", "prednisolone", "dexamethasone", "montelukast", "Singulair", "budesonide", "Symbicort", "cetirizine", "loratadine", "Claritin", "vitamin D", "ferrous sulfate", "folic acid", "hypertension", "diabetes mellitus", "dyslipidemia", "tachycardia", "bradycardia", "dyspnea", "orthopnea", "hematuria", "dysuria", "epigastric pain", "McBurney point", "Murphy sign", "creatinine", "eGFR", "TSH", "troponin", "D-dimer", "lipid profile", "urinalysis", "chest X-ray", "CT scan", "MRI", "echocardiogram", "spirometry"];
 async function scribe(blob,dur){rec=false;clearInterval(tk);steps(0);
  const send=async terms=>{const f=new FormData();f.append('model_id','scribe_v2');f.append('file',blob,'consultation.'+(/wav/.test(blob.type)?'wav':'webm'));f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
   return sttFetch(f)};
@@ -1502,17 +1502,17 @@ function rtPaint(){const box=$('#ltext');if(!box)return;
  box.scrollTop=box.scrollHeight}
 function rtStop(){if(!RT.on)return;RT.on=false;try{RT.ws&&RT.ws.readyState===1&&RT.ws.send(JSON.stringify({message_type:'input_audio_chunk',audio_base_64:'',commit:true,sample_rate:16000}))}catch{}
  setTimeout(()=>{try{RT.ws&&RT.ws.close()}catch{}RT.ws=null},1500);try{RT.proc&&RT.proc.disconnect();RT.src&&RT.src.disconnect();RT.ctx&&RT.ctx.close()}catch{}RT.st&&RT.st.getTracks().forEach(t=>t.stop());RT.ctx=RT.src=RT.proc=RT.st=null}
-async function rtStart(){RT.lines=[];RT.part='';RT.t0=Date.now();RT.on=true;rtPaint();
+async function rtStart(){RT.got=false;RT.lines=[];RT.part='';RT.t0=Date.now();RT.on=true;rtPaint();
  try{const tr=await sttToken();const tj=await tr.json();if(!tr.ok||!tj.token)throw new Error('token');
   if(!RT.on)return;
-  const q=new URLSearchParams({model_id:'scribe_v2_realtime',token:tj.token,audio_format:'pcm_16000',commit_strategy:'vad',include_timestamps:'true',include_language_detection:'true'});
+  const q=new URLSearchParams({model_id:RT.model||'scribe_v3_live',token:tj.token,audio_format:'pcm_16000',commit_strategy:(RT.model==='scribe_v2_realtime'?'vad':'turn_prediction'),include_timestamps:'true',include_language_detection:'true'});
   const ws=new WebSocket('wss://api.elevenlabs.io/v1/speech-to-text/realtime?'+q);RT.ws=ws;
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
-   if(m.message_type==='partial_transcript'){RT.part=m.text||'';rtPaint()}
+   if(/transcript/.test(m.message_type||''))RT.got=true;if(m.message_type==='partial_transcript'){RT.part=m.text||'';rtPaint()}
    else if(m.message_type==='committed_transcript'){if((m.text||'').trim()){RT.lines.push({at:(Date.now()-RT.t0)/1000,text:m.text.trim(),lang:''});}RT.part='';rtPaint()}
    else if(m.message_type==='committed_transcript_with_timestamps'){const l=RT.lines[RT.lines.length-1];if(l&&m.language_code&&!l.lang){l.lang=m.language_code;rtPaint()}}
    else if(/error|exceeded|limited|throttled|terms/.test(m.message_type||'')){$('#lhint').textContent='Recording. Every word is written out when you stop.'}};
-  ws.onclose=()=>{if(RT.on)$('#lhint').textContent='Recording. Every word is written out when you stop.'};
+  ws.onclose=()=>{if(RT.on&&!RT.got&&RT.model!=='scribe_v2_realtime'){RT.model='scribe_v2_realtime';try{RT.proc&&RT.proc.disconnect();RT.src&&RT.src.disconnect();RT.ctx&&RT.ctx.close()}catch{}RT.st&&RT.st.getTracks().forEach(t=>t.stop());RT.ctx=RT.src=RT.proc=RT.st=null;rtStart();return}if(RT.on)$('#lhint').textContent='Recording. Every word is written out when you stop.'};
   const shared=mediaRec&&mediaRec.stream&&mediaRec.stream.active;const st=shared?mediaRec.stream:await navigator.mediaDevices.getUserMedia({audio:HIFI});RT.st=shared?null:st;
   const ctx=new AudioContext({sampleRate:16000});RT.ctx=ctx;const src=ctx.createMediaStreamSource(st);RT.src=src;
   const proc=ctx.createScriptProcessor(4096,1,1);RT.proc=proc;const mute=ctx.createGain();mute.gain.value=0;
@@ -1619,9 +1619,9 @@ const _rtStart2=rtStart;rtStart=async function(){RT.roles=[{t:0,role:'doctor'}];
  const push=RT.lines.push.bind(RT.lines);RT.lines.push=(...a)=>{a.forEach(l=>l.role=l.role||RT.role);return push(...a)}};
 const roleAt=t=>{let r='doctor';for(const x of RT.roles){if(x.t<=t+0.15)r=x.role;else break}return r};
 scribe=async function(blob,dur){rec=false;clearInterval(tk);steps(0);const roles=RT.roles.slice();const used=roles.some(x=>x.role==='patient');
- const send=async terms=>{const f=new FormData();f.append('model_id','scribe_v2');f.append('file',blob,'consultation.'+(/wav/.test(blob.type)?'wav':'webm'));f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
+ const send=async(terms,model='scribe_v3')=>{const f=new FormData();f.append('model_id',model);f.append('temperature','0');f.append('no_verbatim','false');f.append('file',blob,'consultation.'+(/wav/.test(blob.type)?'wav':'webm'));f.append('diarize','true');f.append('tag_audio_events','false');f.append('timestamps_granularity','word');if(terms)KEYTERMS.forEach(k=>f.append('keyterms',k));
   return sttFetch(f)};
- try{let r=await send(true);if(!r.ok&&r.status<500)r=await send(false);const j=await r.json();if(!r.ok)throw new Error(j.detail?.message||'Transcription failed');
+ try{let r=await send(true);if(!r.ok&&r.status<500)r=await send(true,'scribe_v2');if(!r.ok&&r.status<500)r=await send(false,'scribe_v2');const j=await r.json();if(!r.ok)throw new Error(j.detail?.message||'Transcription failed');
   const segs=[];let c=null;for(const w of j.words||[]){if(w.type!=='word')continue;const who=used?roleAt(w.start):(w.speaker_id||'speaker_0');if(!c||c.s!==who){c={s:who,words:[]};segs.push(c)}c.words.push({w:w.text,s:w.start,e:w.end})}
   await process(segs.map(g=>`${g.s}: ${g.words.map(x=>x.w).join(' ')}`).join('\n'),{duration:j.words?.length?j.words.at(-1).end:dur,segs,blob,lang:j.language_code||''});
  }catch(e){procFail(e.message)}};
@@ -2800,7 +2800,7 @@ async function sendCode(email,purpose){
  const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');return {mode:'local',code,exp:Date.now()+10*60e3}}
 async function checkCode(email,purpose,st,code){
  if(st.mode==='local'){if(Date.now()>st.exp)return 'expired';return code===st.code?'ok':'bad'}
- try{const r=await fetch(API()+'/email-verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,code,token:st.token,purpose})});const j=await r.json().catch(()=>({}));if(j.ok)return 'ok';return /expired/i.test(j.error||'')?'expired':'bad'}catch(e){return 'bad'}}
+ try{const r=await fetch(API()+'/email-verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,code,token:st.token,purpose})});const j=await r.json().catch(()=>({}));if(j.ok){if(j.session)try{localStorage.setItem('rcgo.sess',JSON.stringify({t:j.session,exp:Date.now()+(j.hours||720)*3600e3-6e5}))}catch(e){}return 'ok'}return /expired/i.test(j.error||'')?'expired':'bad'}catch(e){return 'bad'}}
 const pane$=()=>document.getElementById('pane');
 const MAIL='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>';
 const LOCK='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>';
@@ -2810,7 +2810,7 @@ function otpView(email,purpose,onOk){const p=pane$();let st=null,left=0,tm=0;
   <div class="otpbox" dir="ltr">${[0,1,2,3,4,5].map(i=>`<input inputmode="numeric" autocomplete="${i?'off':'one-time-code'}" maxlength="1" aria-label="Digit ${i+1}" data-i="${i}">`).join('')}</div>
   <div class="otpnote" hidden><span>Email sending is not connected yet, so here is your code for testing:</span> <b dir="ltr"></b></div>
   <div class="err" id="oerr" role="alert"></div>
-  <button class="btn" id="overify" style="width:100%">${purpose==='reset'?'Verify code':'Verify and create account'}</button>
+  <button class="btn" id="overify" style="width:100%">${purpose==='reset'?'Verify code':purpose==='signin'?'Verify and sign in':'Verify and create account'}</button>
   <div class="otpfoot"><button type="button" class="lnk" id="oresend" disabled></button><span aria-hidden="true">·</span><button type="button" class="lnk" id="oback">${purpose==='reset'?'Back to sign in':'Change email'}</button></div></div>`;
  try{uiApply(p)}catch(e){}
  const ins=[...p.querySelectorAll('.otpbox input')],err=p.querySelector('#oerr'),note=p.querySelector('.otpnote'),rs=p.querySelector('#oresend'),vb=p.querySelector('#overify');
@@ -2823,7 +2823,7 @@ function otpView(email,purpose,onOk){const p=pane$();let st=null,left=0,tm=0;
   if(r==='ok'){p.querySelector('.otpbox').classList.add('ok');p.querySelector('.otpic').classList.add('ok');clearInterval(tm);setTimeout(()=>onOk(),550);return}
   say(err,r==='expired'?'This code has expired. Send a new one.':'That code is not correct.');shake(p.querySelector('.otpbox'));ins.forEach(x=>{x.value='';x.classList.remove('on')});ins[0].focus()});
  rs.addEventListener('click',()=>{if(!rs.disabled)send()});
- p.querySelector('#oback').addEventListener('click',()=>{clearInterval(tm);pane(purpose==='reset'?'in':'up')});
+ p.querySelector('#oback').addEventListener('click',()=>{clearInterval(tm);pane(purpose==='up'||purpose==='signup'?'up':'in')});
  send();setTimeout(()=>ins[0].focus(),200)}
 /* forgot password */
 function resetView(pref){const p=pane$();
@@ -2854,7 +2854,7 @@ document.getElementById('pane')?.addEventListener('submit',async e=>{const f=e.t
   const btn=f.querySelector('button.btn:not(.ghost)');btn&&(btn.disabled=true);const h=await pwHash(pw,acc.salt);btn&&(btn.disabled=false);
   if(h!==acc.hash){acc.fails=(acc.fails||0)+1;if(acc.fails>=5){acc.lock=Date.now()+30e3;acc.fails=0}saveAccs(a);say(er,acc.lock>Date.now()?T('Too many tries. Wait {0} seconds.').replace('{0}',30):'Incorrect password. Try again or reset it.');shake($('#ip'));$('#ip').value='';$('#ip').focus();return}
   acc.fails=0;acc.lock=0;acc.last=Date.now();saveAccs(a);say(er,'');
-  me={...(me&&me.email&&me.email.toLowerCase()===key?me:{langs:acc.langs||['ar-EG','en-US'],defLang:acc.defLang||'ar-EG'}),name:acc.name,email:acc.email,spec:acc.spec||me?.spec||'Clinician',hospital:acc.hospital||''};put('me',me).catch(()=>{});enter(false);return}
+  me={...(me&&me.email&&me.email.toLowerCase()===key?me:{langs:acc.langs||['ar-EG','en-US'],defLang:acc.defLang||'ar-EG'}),name:acc.name,email:acc.email,spec:acc.spec||me?.spec||'Clinician',hospital:acc.hospital||''};put('me',me).catch(()=>{});if(API()&&!sess()&&!ls.get('rcgo.k11')){otpView(acc.email,'signin',()=>{if(!sess())ss.set('rcgo.nov','1');enter(false)});return}enter(false);return}
  const n=$('#un').value.trim(),em=$('#ue').value.trim(),pw=$('#up').value,er=$('#uerr'),key=em.toLowerCase();
  if(n.split(/\s+/).length<2){say(er,'Enter your full name.');return}
  if(!/^\S+@\S+\.\S+$/.test(em)){say(er,'Enter a valid work email.');return}
@@ -2867,7 +2867,7 @@ document.getElementById('pane')?.addEventListener('submit',async e=>{const f=e.t
 function decorate(){const f=document.getElementById('fin');if(f&&!f.querySelector('.fgt')){const pw=f.querySelector('#ip');const fld=pw&&pw.closest('.field');if(fld){const a=document.createElement('button');a.type='button';a.className='lnk fgt';a.textContent='Forgot password?';fld.appendChild(a);a.addEventListener('click',()=>resetView($('#ie').value.trim()));try{uiApply(a)}catch(e){}}}
  const fine=document.querySelector('#auth .fine');if(fine&&!fine.dataset.v29){fine.dataset.v29='1';say(fine,'Passwords are stored as a secure hash on this device, never as plain text.')}}
 const pm=document.getElementById('pane');if(pm)new MutationObserver(decorate).observe(pm,{childList:true});decorate();
-window.__accs=()=>Object.keys(accs());
+window.__accs=()=>Object.keys(accs());window.__otpView=otpView;
 })();
 /* ===== v29: light-mode logos and medical line art ===== */
 ;(function(){const H=document.documentElement;
@@ -2934,6 +2934,15 @@ function dress(sel){if(!sel||sel.__fl)return;sel.__fl=1;sel.classList.add('ccsel
 function scan(){document.querySelectorAll('select').forEach(s=>{if(s.__fl)return;const o=s.options;if(o.length>150&&/\(\+\d+\)$/.test((o[0]&&o[0].text)||''))dress(s)})}
 new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
 })()}catch(e){console.warn('v31',e)}
+try{(function(){const M={"ar": {"Verify and sign in": "تحقق وسجّل الدخول", "Confirm your email once on this device to turn on word-for-word transcription.": "أكّد بريدك الإلكتروني مرة واحدة على هذا الجهاز لتفعيل النسخ كلمة بكلمة.", "Record without it": "سجّل بدونه", "Email confirmed. Transcription is on. Press Start recording.": "تم تأكيد البريد. النسخ مفعّل. اضغط بدء التسجيل.", "Email confirmed.": "تم تأكيد البريد الإلكتروني."}, "ur": {"Verify and sign in": "تصدیق کریں اور سائن ان کریں", "Confirm your email once on this device to turn on word-for-word transcription.": "لفظ بہ لفظ تحریر چالو کرنے کے لیے اس ڈیوائس پر ایک بار اپنی ای میل کی تصدیق کریں۔", "Record without it": "اس کے بغیر ریکارڈ کریں", "Email confirmed. Transcription is on. Press Start recording.": "ای میل کی تصدیق ہو گئی۔ تحریر چالو ہے۔ ریکارڈنگ شروع کریں دبائیں۔", "Email confirmed.": "ای میل کی تصدیق ہو گئی۔"}, "fr": {"Verify and sign in": "Vérifier et se connecter", "Confirm your email once on this device to turn on word-for-word transcription.": "Confirmez votre e-mail une fois sur cet appareil pour activer la transcription mot à mot.", "Record without it": "Enregistrer sans", "Email confirmed. Transcription is on. Press Start recording.": "E-mail confirmé. La transcription est activée. Appuyez sur Démarrer l’enregistrement.", "Email confirmed.": "E-mail confirmé."}, "es": {"Verify and sign in": "Verificar e iniciar sesión", "Confirm your email once on this device to turn on word-for-word transcription.": "Confirma tu correo una vez en este dispositivo para activar la transcripción palabra por palabra.", "Record without it": "Grabar sin ello", "Email confirmed. Transcription is on. Press Start recording.": "Correo confirmado. La transcripción está activada. Pulsa Iniciar grabación.", "Email confirmed.": "Correo confirmado."}, "pt": {"Verify and sign in": "Verificar e entrar", "Confirm your email once on this device to turn on word-for-word transcription.": "Confirme seu e-mail uma vez neste dispositivo para ativar a transcrição palavra por palavra.", "Record without it": "Gravar sem isso", "Email confirmed. Transcription is on. Press Start recording.": "E-mail confirmado. A transcrição está ativada. Toque em Iniciar gravação.", "Email confirmed.": "E-mail confirmado."}, "de": {"Verify and sign in": "Bestätigen und anmelden", "Confirm your email once on this device to turn on word-for-word transcription.": "Bestätigen Sie Ihre E-Mail einmal auf diesem Gerät, um die Wort-für-Wort-Transkription zu aktivieren.", "Record without it": "Ohne aufnehmen", "Email confirmed. Transcription is on. Press Start recording.": "E-Mail bestätigt. Transkription ist aktiv. Tippen Sie auf Aufnahme starten.", "Email confirmed.": "E-Mail bestätigt."}, "it": {"Verify and sign in": "Verifica e accedi", "Confirm your email once on this device to turn on word-for-word transcription.": "Conferma la tua email una volta su questo dispositivo per attivare la trascrizione parola per parola.", "Record without it": "Registra senza", "Email confirmed. Transcription is on. Press Start recording.": "Email confermata. La trascrizione è attiva. Premi Avvia registrazione.", "Email confirmed.": "Email confermata."}, "tr": {"Verify and sign in": "Doğrula ve giriş yap", "Confirm your email once on this device to turn on word-for-word transcription.": "Kelimesi kelimesine transkripsiyonu açmak için e-postanızı bu cihazda bir kez onaylayın.", "Record without it": "Onsuz kaydet", "Email confirmed. Transcription is on. Press Start recording.": "E-posta onaylandı. Transkripsiyon açık. Kaydı başlat'a basın.", "Email confirmed.": "E-posta onaylandı."}, "fa": {"Verify and sign in": "تأیید و ورود", "Confirm your email once on this device to turn on word-for-word transcription.": "برای فعال‌کردن رونویسی کلمه‌به‌کلمه، ایمیل خود را یک بار در این دستگاه تأیید کنید.", "Record without it": "بدون آن ضبط کنید", "Email confirmed. Transcription is on. Press Start recording.": "ایمیل تأیید شد. رونویسی فعال است. شروع ضبط را بزنید.", "Email confirmed.": "ایمیل تأیید شد."}, "hi": {"Verify and sign in": "सत्यापित करें और साइन इन करें", "Confirm your email once on this device to turn on word-for-word transcription.": "शब्दशः ट्रांसक्रिप्शन चालू करने के लिए इस डिवाइस पर एक बार अपना ईमेल पुष्टि करें।", "Record without it": "इसके बिना रिकॉर्ड करें", "Email confirmed. Transcription is on. Press Start recording.": "ईमेल की पुष्टि हो गई। ट्रांसक्रिप्शन चालू है। रिकॉर्डिंग शुरू करें दबाएँ।", "Email confirmed.": "ईमेल की पुष्टि हो गई।"}, "ru": {"Verify and sign in": "Подтвердить и войти", "Confirm your email once on this device to turn on word-for-word transcription.": "Подтвердите почту один раз на этом устройстве, чтобы включить дословную расшифровку.", "Record without it": "Записать без этого", "Email confirmed. Transcription is on. Press Start recording.": "Почта подтверждена. Расшифровка включена. Нажмите «Начать запись».", "Email confirmed.": "Почта подтверждена."}};for(const l in M){if(UI_BUILTIN[l])Object.assign(UI_BUILTIN[l],M[l])}for(const l in UI_BUILTIN){if(/^ar-/.test(l))Object.assign(UI_BUILTIN[l],M.ar)}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null}catch(e){}}})()}catch(e){}
+/* v33: email accounts get a transcription session; confirm the email once per device if it is missing */
+const needVerify=()=>LOCAL&&!!window.__otpView&&!!API()&&!srv()&&!ls.get('rcgo.k11')&&!!me?.email&&!ss.get('rcgo.nov');
+function verifyForRec(){const em=me.email;closeStage&&document.getElementById('stage')&&!document.getElementById('stage').hidden&&closeStage();
+ stopPlay&&stopPlay();$('#app').hidden=true;const a=$('#auth');a.hidden=false;a.style.animation='fade .5s both';
+ window.__otpView(em,'signin',()=>{if(!sess())ss.set('rcgo.nov','1');ss.set('rcgo.in','1');enter(false);setTimeout(()=>{try{toast(sess()?'Email confirmed. Transcription is on. Press Start recording.':'Email confirmed.')}catch(e){}},900)});
+ const p=document.getElementById('pane');const h=p&&p.querySelector('.otpv h3');if(h){const d=document.createElement('p');d.className='muted otpsub';d.textContent='Confirm your email once on this device to turn on word-for-word transcription.';h.after(d);try{uiApply(d)}catch(e){}}
+ const back=p&&p.querySelector('#oback');if(back){const nb=back.cloneNode(true);nb.textContent='Record without it';try{uiApply(nb)}catch(e){}back.replaceWith(nb);nb.addEventListener('click',()=>{ss.set('rcgo.nov','1');$('#auth').hidden=true;$('#app').hidden=false})}}
+const _beginLive33=beginLive;beginLive=function(o,l,e){if(needVerify()){verifyForRec();return}return _beginLive33(o,l,e)};
 }
 </script>
 <style id="pro23">
@@ -3589,6 +3598,21 @@ html.nomotion .hero,html.nomotion .rail::after,html.nomotion .hero::before,html.
 :root[data-theme=light] .top .tclock,:root[data-theme=light] .top .tclock *{color:#fff!important}
 :root[data-theme=light] .top .tclock i{background:#fff!important}
 :root[data-theme=light] .lmnote{background:var(--lp1)!important;color:#fff!important;border-color:transparent!important}
+</style>
+<style id="pro33">
+/* light sidebar: the palette swatch itself, half light, half colour */
+:root[data-theme=light] .rail{background:linear-gradient(165deg,var(--lpt) 0%,color-mix(in srgb,var(--lp2) 55%,#fff) 40%,var(--lp2) 70%,var(--lp1) 100%)!important;color:var(--deep)!important;border-inline-end:1px solid color-mix(in srgb,var(--lp1) 22%,transparent)!important}
+:root[data-theme=light] .rail::after{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--lp1) 60%,transparent),transparent)!important}
+:root[data-theme=light] .rail .logo .lgs,:root[data-theme=light] .rail .logo img{filter:none!important}
+:root[data-theme=light] .rail .rgrp{color:color-mix(in srgb,var(--deep) 70%,transparent)!important;font-weight:700!important}
+:root[data-theme=light] .rail .nav,:root[data-theme=light] .rail .nav *{color:var(--deep)!important;font-weight:600}
+:root[data-theme=light] .rail .nav svg{color:var(--deep)!important}
+:root[data-theme=light] .rail .nav:not([aria-current=page]):hover{background:rgba(255,255,255,.38)!important}
+:root[data-theme=light] .rail .rpill,:root[data-theme=light][data-acc] .rail .rpill{background:#fff!important;border:0!important;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--lp1) 70%,#000)!important}
+:root[data-theme=light] .rail .nav[aria-current=page],:root[data-theme=light] .rail .nav[aria-current=page] *{color:var(--lp1)!important}
+:root[data-theme=light] .rail .me{background:rgba(255,255,255,.9)!important;border-color:rgba(255,255,255,.95)!important;box-shadow:0 10px 26px -14px rgba(0,0,0,.35)!important}
+:root[data-theme=light] .rail .me,:root[data-theme=light] .rail .me *,:root[data-theme=light] .rail .me small,:root[data-theme=light] .rail .me .muted{color:var(--deep)!important}
+.otpsub{margin:-4px 0 14px;font-size:13px}
 </style>
 </body>
 </html>

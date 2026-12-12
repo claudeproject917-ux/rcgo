@@ -10,6 +10,7 @@
 const GOOGLE_CLIENT_ID = '924668638228-s15jn53pu9onq5chsjqpfb4jpinnek49.apps.googleusercontent.com';
 const ORIGINS = ['https://claudeproject917-ux.github.io', 'http://localhost:8080', 'http://localhost'];
 const SESSION_HOURS = 12;
+const EMAIL_SESSION_HOURS = 24 * 30;
 
 const cors = (origin) => ({
   'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
@@ -26,8 +27,8 @@ async function hmac(secret, text) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64u(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
 }
-async function makeSession(env, email) {
-  const body = b64u(new TextEncoder().encode(JSON.stringify({ email, exp: Date.now() + SESSION_HOURS * 3600e3 })));
+async function makeSession(env, email, hours = SESSION_HOURS) {
+  const body = b64u(new TextEncoder().encode(JSON.stringify({ email, exp: Date.now() + hours * 3600e3 })));
   return body + '.' + (await hmac((env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''))), body));
 }
 async function readSession(env, req) {
@@ -68,7 +69,7 @@ export default {
       const exp = Date.now() + 10 * 60e3;
       const secret = env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''));
       const token = exp + '.' + (await hmac(secret, email.toLowerCase() + '|' + code + '|' + exp + '|' + (purpose || 'signup')));
-      const what = purpose === 'reset' ? 'reset your RCGO password' : 'confirm your new RCGO account';
+      const what = purpose === 'reset' ? 'reset your RCGO password' : purpose === 'signin' ? 'sign in to RCGO on this device' : 'confirm your new RCGO account';
       const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:28px;border:1px solid #dbe5ee;border-radius:16px">
         <h2 style="color:#0b1b2e;margin:0 0 8px">Your RCGO code</h2><p style="color:#566a80">Use this code to ${what}. It expires in 10 minutes.</p>
         <div style="font-size:34px;letter-spacing:10px;font-weight:700;color:#0a8791;background:#ecf3f8;border-radius:12px;padding:16px;text-align:center">${code}</div>
@@ -90,7 +91,15 @@ export default {
       if (!exp || !sig || +exp < Date.now()) return json({ ok: false, error: 'This code has expired' }, 400, origin);
       const secret = env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''));
       const ok = sig === (await hmac(secret, String(email || '').toLowerCase() + '|' + String(code || '') + '|' + exp + '|' + (purpose || 'signup')));
-      return json({ ok }, ok ? 200 : 400, origin);
+      if (!ok) return json({ ok }, 400, origin);
+      // A confirmed email (new account or sign-in on a device) gets a 30-day session for transcription and the health record.
+      if (purpose === 'signup' || purpose === 'signin') {
+        const allow = (env.ALLOWED_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+        if (!allow.length || allow.includes(String(email).toLowerCase())) {
+          return json({ ok, session: await makeSession(env, String(email).toLowerCase(), EMAIL_SESSION_HOURS), hours: EMAIL_SESSION_HOURS }, 200, origin);
+        }
+      }
+      return json({ ok }, 200, origin);
     }
 
     const who = await readSession(env, req).catch(() => null);
