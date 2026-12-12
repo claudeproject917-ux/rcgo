@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-accent="forest">
 <head>
-<script>try{(function(){var m=localStorage.getItem("rcgo.mode")||"light";var d=m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.mode=m;var A=d?["forest","navy","emerald","graphite","teal"]:["sky","mint","ocean","sage","sand"],a=localStorage.getItem(d?"rcgo.accent":"rcgo.accentLight");document.documentElement.dataset.accent=A.indexOf(a)>=0?a:A[0]})()}catch(e){}</script>
+<script>try{(function(){var m=localStorage.getItem("rcgo.mode")||"light";var d=m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.mode=m;var A=d?["sapphire","aurora","emeraldn","gold","arctic"]:["sky","mint","ocean","sage","sand"],a=localStorage.getItem(d?"rcgo.accent":"rcgo.accentLight");document.documentElement.dataset.accent=A.indexOf(a)>=0?a:A[0]})()}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RCGO</title>
@@ -2891,31 +2891,32 @@ setTimeout(()=>{run();const a=document.getElementById('app');if(a)mo.observe(a,{
 /* ===== v30: light-mode palettes, mode-aware colour theme ===== */
 try{(function(){
 const DE=document.documentElement;
+const DACC=[['sapphire','Midnight sapphire'],['aurora','Aurora'],['emeraldn','Emerald night'],['gold','Obsidian gold'],['arctic','Arctic']];
 const LACC=[['sky','Sky clinic'],['mint','Fresh mint'],['ocean','Ocean'],['sage','Sage'],['sand','Sand and teal']];
-const M={"ar": {"Sky clinic": "سماوي طبي", "Fresh mint": "نعناعي منعش", "Ocean": "محيطي", "Sage": "مريمية", "Sand and teal": "رملي وفيروزي", "Light mode palettes": "ألوان الوضع الفاتح", "Dark mode palettes": "ألوان الوضع الداكن"}, "ur": {"Sky clinic": "آسمانی کلینک", "Fresh mint": "تازہ پودینہ", "Ocean": "سمندری", "Sage": "سیج سبز", "Sand and teal": "ریتیلا اور فیروزی", "Light mode palettes": "لائٹ موڈ کے رنگ", "Dark mode palettes": "ڈارک موڈ کے رنگ"}, "fr": {"Sky clinic": "Ciel clinique", "Fresh mint": "Menthe fraîche", "Ocean": "Océan", "Sage": "Sauge", "Sand and teal": "Sable et sarcelle", "Light mode palettes": "Palettes du mode clair", "Dark mode palettes": "Palettes du mode sombre"}, "es": {"Sky clinic": "Cielo clínico", "Fresh mint": "Menta fresca", "Ocean": "Océano", "Sage": "Salvia", "Sand and teal": "Arena y verde azulado", "Light mode palettes": "Paletas del modo claro", "Dark mode palettes": "Paletas del modo oscuro"}, "pt": {"Sky clinic": "Céu clínico", "Fresh mint": "Menta fresca", "Ocean": "Oceano", "Sage": "Sálvia", "Sand and teal": "Areia e verde-azulado", "Light mode palettes": "Paletas do modo claro", "Dark mode palettes": "Paletas do modo escuro"}, "de": {"Sky clinic": "Klinikhimmel", "Fresh mint": "Frische Minze", "Ocean": "Ozean", "Sage": "Salbei", "Sand and teal": "Sand und Petrol", "Light mode palettes": "Paletten für hellen Modus", "Dark mode palettes": "Paletten für dunklen Modus"}, "it": {"Sky clinic": "Cielo clinico", "Fresh mint": "Menta fresca", "Ocean": "Oceano", "Sage": "Salvia", "Sand and teal": "Sabbia e verde acqua", "Light mode palettes": "Palette modalità chiara", "Dark mode palettes": "Palette modalità scura"}, "tr": {"Sky clinic": "Klinik göğü", "Fresh mint": "Taze nane", "Ocean": "Okyanus", "Sage": "Adaçayı", "Sand and teal": "Kum ve camgöbeği", "Light mode palettes": "Açık mod paletleri", "Dark mode palettes": "Koyu mod paletleri"}, "fa": {"Sky clinic": "آسمانی بالینی", "Fresh mint": "نعنایی تازه", "Ocean": "اقیانوسی", "Sage": "مریم‌گلی", "Sand and teal": "شنی و سبزآبی", "Light mode palettes": "پالت‌های حالت روشن", "Dark mode palettes": "پالت‌های حالت تیره"}, "hi": {"Sky clinic": "आसमानी क्लिनिक", "Fresh mint": "ताज़ा पुदीना", "Ocean": "सागर", "Sage": "सेज हरा", "Sand and teal": "रेत और टील", "Light mode palettes": "लाइट मोड पैलेट", "Dark mode palettes": "डार्क मोड पैलेट"}, "ru": {"Sky clinic": "Небесный", "Fresh mint": "Свежая мята", "Ocean": "Океан", "Sage": "Шалфей", "Sand and teal": "Песок и бирюза", "Light mode palettes": "Палитры светлой темы", "Dark mode palettes": "Палитры тёмной темы"}};
+const M={"ar": {"Sky clinic": "سماوي طبي", "Fresh mint": "نعناعي منعش", "Ocean": "محيطي", "Sage": "مريمية", "Sand and teal": "رملي وفيروزي", "Light mode palettes": "ألوان الوضع الفاتح", "Dark mode palettes": "ألوان الوضع الداكن", "Midnight sapphire": "ياقوتي ليلي", "Aurora": "شفق قطبي", "Emerald night": "زمردي ليلي", "Obsidian gold": "أسود وذهبي", "Arctic": "قطبي"}, "ur": {"Sky clinic": "آسمانی کلینک", "Fresh mint": "تازہ پودینہ", "Ocean": "سمندری", "Sage": "سیج سبز", "Sand and teal": "ریتیلا اور فیروزی", "Light mode palettes": "لائٹ موڈ کے رنگ", "Dark mode palettes": "ڈارک موڈ کے رنگ", "Midnight sapphire": "آدھی رات کا نیلم", "Aurora": "شفقِ قطبی", "Emerald night": "زمردی رات", "Obsidian gold": "سیاہ اور سنہری", "Arctic": "آرکٹک"}, "fr": {"Sky clinic": "Ciel clinique", "Fresh mint": "Menthe fraîche", "Ocean": "Océan", "Sage": "Sauge", "Sand and teal": "Sable et sarcelle", "Light mode palettes": "Palettes du mode clair", "Dark mode palettes": "Palettes du mode sombre", "Midnight sapphire": "Saphir de minuit", "Aurora": "Aurore", "Emerald night": "Nuit émeraude", "Obsidian gold": "Obsidienne et or", "Arctic": "Arctique"}, "es": {"Sky clinic": "Cielo clínico", "Fresh mint": "Menta fresca", "Ocean": "Océano", "Sage": "Salvia", "Sand and teal": "Arena y verde azulado", "Light mode palettes": "Paletas del modo claro", "Dark mode palettes": "Paletas del modo oscuro", "Midnight sapphire": "Zafiro de medianoche", "Aurora": "Aurora", "Emerald night": "Noche esmeralda", "Obsidian gold": "Obsidiana y oro", "Arctic": "Ártico"}, "pt": {"Sky clinic": "Céu clínico", "Fresh mint": "Menta fresca", "Ocean": "Oceano", "Sage": "Sálvia", "Sand and teal": "Areia e verde-azulado", "Light mode palettes": "Paletas do modo claro", "Dark mode palettes": "Paletas do modo escuro", "Midnight sapphire": "Safira da meia-noite", "Aurora": "Aurora", "Emerald night": "Noite esmeralda", "Obsidian gold": "Obsidiana e ouro", "Arctic": "Ártico"}, "de": {"Sky clinic": "Klinikhimmel", "Fresh mint": "Frische Minze", "Ocean": "Ozean", "Sage": "Salbei", "Sand and teal": "Sand und Petrol", "Light mode palettes": "Paletten für hellen Modus", "Dark mode palettes": "Paletten für dunklen Modus", "Midnight sapphire": "Mitternachtssaphir", "Aurora": "Polarlicht", "Emerald night": "Smaragdnacht", "Obsidian gold": "Obsidian und Gold", "Arctic": "Arktis"}, "it": {"Sky clinic": "Cielo clinico", "Fresh mint": "Menta fresca", "Ocean": "Oceano", "Sage": "Salvia", "Sand and teal": "Sabbia e verde acqua", "Light mode palettes": "Palette modalità chiara", "Dark mode palettes": "Palette modalità scura", "Midnight sapphire": "Zaffiro di mezzanotte", "Aurora": "Aurora", "Emerald night": "Notte smeraldo", "Obsidian gold": "Ossidiana e oro", "Arctic": "Artico"}, "tr": {"Sky clinic": "Klinik göğü", "Fresh mint": "Taze nane", "Ocean": "Okyanus", "Sage": "Adaçayı", "Sand and teal": "Kum ve camgöbeği", "Light mode palettes": "Açık mod paletleri", "Dark mode palettes": "Koyu mod paletleri", "Midnight sapphire": "Gece safiri", "Aurora": "Kutup ışığı", "Emerald night": "Zümrüt gece", "Obsidian gold": "Obsidyen ve altın", "Arctic": "Arktik"}, "fa": {"Sky clinic": "آسمانی بالینی", "Fresh mint": "نعنایی تازه", "Ocean": "اقیانوسی", "Sage": "مریم‌گلی", "Sand and teal": "شنی و سبزآبی", "Light mode palettes": "پالت‌های حالت روشن", "Dark mode palettes": "پالت‌های حالت تیره", "Midnight sapphire": "یاقوت کبود شب", "Aurora": "شفق قطبی", "Emerald night": "شب زمردی", "Obsidian gold": "سیاه و طلایی", "Arctic": "قطبی"}, "hi": {"Sky clinic": "आसमानी क्लिनिक", "Fresh mint": "ताज़ा पुदीना", "Ocean": "सागर", "Sage": "सेज हरा", "Sand and teal": "रेत और टील", "Light mode palettes": "लाइट मोड पैलेट", "Dark mode palettes": "डार्क मोड पैलेट", "Midnight sapphire": "मिडनाइट नीलम", "Aurora": "ध्रुवीय ज्योति", "Emerald night": "पन्ना रात", "Obsidian gold": "ऑब्सिडियन सुनहरा", "Arctic": "आर्कटिक"}, "ru": {"Sky clinic": "Небесный", "Fresh mint": "Свежая мята", "Ocean": "Океан", "Sage": "Шалфей", "Sand and teal": "Песок и бирюза", "Light mode palettes": "Палитры светлой темы", "Dark mode palettes": "Палитры тёмной темы", "Midnight sapphire": "Полуночный сапфир", "Aurora": "Северное сияние", "Emerald night": "Изумрудная ночь", "Obsidian gold": "Обсидиан и золото", "Arctic": "Арктика"}};
 try{for(const l in M){if(UI_BUILTIN[l])Object.assign(UI_BUILTIN[l],M[l])}for(const l in UI_BUILTIN){if(/^ar-/.test(l))Object.assign(UI_BUILTIN[l],M.ar)}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null}catch(e){}}}catch(e){}
 const tr=k=>{try{return uiLook(k)||k}catch(e){return k}};
 const isLight=()=>DE.dataset.theme!=='dark';
 const lightKey=()=>{const v=localStorage.getItem('rcgo.accentLight');return LACC.some(x=>x[0]===v)?v:'sky'};
-const darkKey=()=>{let v=null;try{v=ls.get('rcgo.accent')}catch(e){}return ACCENTS.some(x=>x[0]===v)?v:'forest'};
+const darkKey=()=>{let v=null;try{v=ls.get('rcgo.accent')}catch(e){}return DACC.some(x=>x[0]===v)?v:'sapphire'};
 const mark=a=>document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.acc===a));
 const _sa=setAccent;
 setAccent=function(a,quiet){
  if(LACC.some(x=>x[0]===a)){DE.dataset.accent=a;localStorage.setItem('rcgo.accentLight',a);mark(a);if(!quiet)toast(tr((LACC.find(x=>x[0]===a))[1])+' · '+tr('Colour theme'));return}
- if(isLight()){/* a dark palette picked while in light mode: keep it for dark mode */try{ls.set('rcgo.accent',a)}catch(e){}return}
- _sa(a,quiet)};
+ if(DACC.some(x=>x[0]===a)){try{ls.set('rcgo.accent',a)}catch(e){}if(isLight())return;DE.dataset.accent=a;mark(a);if(!quiet)toast(tr((DACC.find(x=>x[0]===a))[1])+' · '+tr('Colour theme'));return}
+ if(isLight())return;_sa(a,quiet)};
 function sync(){const want=isLight()?lightKey():darkKey();if(DE.dataset.accent!==want){DE.dataset.accent=want}mark(want);swap()}
 /* settings card: show the palettes of the current mode */
 function swap(){const card=[...document.querySelectorAll('.card.sec')].find(c=>c.querySelector('.swatches'));if(!card)return;const box=card.querySelector('.swatches');const L=isLight();
  const want=L?'light':'dark';if(box.dataset.set===want)return;box.dataset.set=want;
- const list=L?LACC:ACCENTS;const cur=DE.dataset.accent;
+ const list=L?LACC:DACC;const cur=DE.dataset.accent;
  box.innerHTML=list.map(([k,l])=>L?`<button class="sw lsw" data-acc="${k}" data-accent="${k}" aria-pressed="${cur===k}"><i></i><span class="swd"><b style="background:var(--lpt)"></b><b style="background:var(--hl)"></b><b style="background:var(--lp2)"></b><b style="background:var(--lp1)"></b><b style="background:var(--deep)"></b></span>${tr(l)}</button>`:`<button class="sw" data-acc="${k}" data-accent="${k}" aria-pressed="${cur===k}"><i style="background:linear-gradient(120deg,var(--deep),var(--g1) 35%,var(--g2) 70%,var(--g3))"></i><span class="swd"><b style="background:var(--deep)"></b><b style="background:var(--g1)"></b><b style="background:var(--g2)"></b><b style="background:var(--g3)"></b><b style="background:var(--glow)"></b></span>${tr(l)}</button>`).join('');
  let n=card.querySelector('.lmnote');if(!n){n=document.createElement('div');n.className='lmnote';box.before(n)}
  n.textContent=tr(L?'Light mode palettes':'Dark mode palettes')}
 const _rs2=renderSettings;renderSettings=function(){_rs2.apply(this,arguments);try{swap()}catch(e){}};
 /* top-bar palette button cycles the palettes of the current mode */
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#thbtn');if(!b||!isLight())return;e.stopImmediatePropagation();e.preventDefault();
- const i=LACC.findIndex(x=>x[0]===DE.dataset.accent);const nx=LACC[(i+1)%LACC.length][0];
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#thbtn');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+ const LL=isLight()?LACC:DACC;const i=LL.findIndex(x=>x[0]===DE.dataset.accent);const nx=LL[(i+1)%LL.length][0];
  if(document.startViewTransition&&!RM)document.startViewTransition(()=>setAccent(nx));else setAccent(nx)},true);
 new MutationObserver(()=>{try{sync()}catch(e){}}).observe(DE,{attributes:true,attributeFilter:['data-theme']});
 sync();
@@ -3526,6 +3527,68 @@ html[dir=rtl]:root[data-theme=light] .rail .nav:not([aria-current=page]):hover{t
 @keyframes swIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 html.nomotion .hero,html.nomotion .rail::after,html.nomotion .hero::before,html.nomotion .btn.coral::after,html.nomotion .start::after,html.nomotion .swatches .sw{animation:none!important}
 @media (prefers-reduced-motion:reduce){.hero,.rail::after,.hero::before,.btn.coral::after,.start::after,.swatches .sw{animation:none!important}}
+</style>
+<style id="pro32">
+/* ================= DARK MODE: five new palettes ================= */
+[data-accent=sapphire]{--deep:#0a1433;--deep3:#060b1f;--deep2:#3b6cff;--g1:#132a6b;--g2:#2f5fe8;--g3:#22c3e6;--glow:#6fd8ff;--teal:light-dark(#2f5fe8,#7cc4ff);--hl:light-dark(#dce6ff,#16285a);--dbg:#060a17;--dcard:#0c1430;--dline:#1b2752;--dsoft:#101a3a}
+[data-accent=aurora]{--deep:#031a1d;--deep3:#021012;--deep2:#14b8a6;--g1:#0b4f55;--g2:#0e9f94;--g3:#38bdf8;--glow:#5eead4;--teal:light-dark(#0e8f85,#5eead4);--hl:light-dark(#d2f5f1,#0e3a3a);--dbg:#030d0f;--dcard:#08191c;--dline:#123236;--dsoft:#0b2226}
+[data-accent=emeraldn]{--deep:#03170f;--deep3:#020e09;--deep2:#10b981;--g1:#064e3b;--g2:#0f9f6e;--g3:#34d399;--glow:#6ee7b7;--teal:light-dark(#0b8a5f,#6ee7b7);--hl:light-dark(#d1f4e5,#0d3a2a);--dbg:#030c08;--dcard:#081812;--dline:#123326;--dsoft:#0b2219}
+[data-accent=gold]{--deep:#14120c;--deep3:#0b0a07;--deep2:#d4a72c;--g1:#2b2615;--g2:#8a6d1c;--g3:#e3b341;--glow:#f5d27a;--teal:light-dark(#8a6d1c,#f0c860);--hl:light-dark(#f6edd2,#3a3218);--dbg:#0a0907;--dcard:#15130e;--dline:#2b2618;--dsoft:#1c1a12}
+[data-accent=arctic]{--deep:#08202b;--deep3:#04131a;--deep2:#0ea5e9;--g1:#0c4a62;--g2:#0891b2;--g3:#67e8f9;--glow:#a5f3fc;--teal:light-dark(#0b7fa8,#7fe3f7);--hl:light-dark(#d7f3fb,#0f3644);--dbg:#050f15;--dcard:#0a1a23;--dline:#16313e;--dsoft:#0e2430}
+:root[data-theme=dark][data-accent]{--bg:var(--dbg,#070b13);--card:var(--dcard,#0d131f);--line:var(--dline,#1a2332);--soft:var(--dsoft,#121a28)}
+:root[data-theme=dark] #app{background:radial-gradient(1200px 760px at 100% -15%,color-mix(in srgb,var(--g2) 22%,transparent),transparent 62%),radial-gradient(1000px 760px at -15% 115%,color-mix(in srgb,var(--g3) 14%,transparent),transparent 62%),var(--bg)!important;background-attachment:fixed!important}
+:root[data-theme=dark] .rail{background:radial-gradient(420px 320px at 0 0,color-mix(in srgb,var(--g2) 45%,transparent),transparent 70%),radial-gradient(380px 320px at 100% 100%,color-mix(in srgb,var(--g3) 28%,transparent),transparent 70%),linear-gradient(180deg,var(--deep),var(--deep3))!important;border-inline-end:1px solid color-mix(in srgb,var(--glow) 14%,transparent)}
+:root[data-theme=dark] .rail .rpill{background:linear-gradient(100deg,color-mix(in srgb,var(--g2) 70%,transparent),color-mix(in srgb,var(--g3) 35%,transparent))!important;border:1px solid color-mix(in srgb,var(--glow) 35%,transparent)!important;box-shadow:0 10px 28px -12px var(--g2),inset 0 1px 0 rgba(255,255,255,.15)!important}
+:root[data-theme=dark] .rail .rpill::before{background:var(--glow)!important;box-shadow:0 0 14px var(--glow)!important}
+:root[data-theme=dark] .rail .nav[aria-current=page],:root[data-theme=dark] .rail .nav[aria-current=page] *{color:#fff!important}
+:root[data-theme=dark] .rail .nav:not([aria-current=page]):hover{background:color-mix(in srgb,var(--glow) 9%,transparent)!important;transform:translateX(3px)}
+:root[data-theme=dark] .hero{background:radial-gradient(600px 340px at 98% 115%,color-mix(in srgb,var(--g3) 45%,transparent),transparent 62%),radial-gradient(520px 320px at -5% -30%,color-mix(in srgb,var(--g2) 55%,transparent),transparent 70%),linear-gradient(120deg,var(--deep) 0%,var(--g1) 55%,color-mix(in srgb,var(--g2) 70%,var(--deep)) 100%)!important;border:1px solid color-mix(in srgb,var(--glow) 22%,transparent)!important;box-shadow:0 30px 70px -36px var(--g2),inset 0 1px 0 rgba(255,255,255,.08)!important}
+:root[data-theme=dark] .hero h3{background:linear-gradient(100deg,#fff 0%,#fff 45%,var(--glow) 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+:root[data-theme=dark] .card{background:linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,var(--g2)),var(--card))!important;border-color:var(--line)!important}
+:root[data-theme=dark] .card.stat .bar i{background:linear-gradient(90deg,var(--sc,var(--g2)),var(--glow))!important}
+:root[data-theme=dark] #ptitle::before,:root[data-theme=dark] .card h4::before{background:linear-gradient(180deg,var(--glow),var(--g2))!important;box-shadow:0 0 10px color-mix(in srgb,var(--glow) 60%,transparent)}
+:root[data-theme=dark] .setpill{background:linear-gradient(100deg,var(--g2),color-mix(in srgb,var(--g3) 70%,var(--g2)))!important;box-shadow:0 12px 26px -12px var(--g2)!important}
+:root[data-theme=dark] .input:focus,:root[data-theme=dark] select:focus{border-color:var(--glow)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--glow) 18%,transparent)!important}
+:root[data-theme=dark] .sw[aria-pressed=true]{border-color:var(--glow)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--glow) 22%,transparent),0 14px 30px -16px var(--g2)!important}
+:root[data-theme=dark] .thbtn i{background:conic-gradient(from 200deg,var(--g1),var(--g2),var(--g3),var(--glow),var(--g1))!important}
+:root[data-theme=dark] .top .searchpill,:root[data-theme=dark] .top .tclock,:root[data-theme=dark] .top .modebtn,:root[data-theme=dark] .top .thbtn,:root[data-theme=dark] .top .bell{background:color-mix(in srgb,var(--card) 85%,var(--g2))!important;border-color:var(--line)!important}
+
+/* ================= LIGHT MODE: bold and clearly visible ================= */
+:root[data-theme=light] #app{background:linear-gradient(180deg,color-mix(in srgb,var(--lp1) 14%,#fff) 0%,color-mix(in srgb,var(--lpt) 90%,#fff) 380px,color-mix(in srgb,var(--lpt) 55%,#f7f9fc) 100%)!important;background-attachment:fixed!important}
+/* sidebar in full palette colour */
+:root[data-theme=light] .rail{background:radial-gradient(380px 300px at 0 0,color-mix(in srgb,var(--lp2) 55%,transparent),transparent 70%),radial-gradient(360px 300px at 100% 100%,color-mix(in srgb,var(--lp2) 40%,transparent),transparent 70%),linear-gradient(175deg,var(--lp1) 0%,color-mix(in srgb,var(--lp1) 75%,#0b1b2e) 100%)!important;color:#fff!important;border-inline-end:0!important;box-shadow:10px 0 40px -24px color-mix(in srgb,var(--lp1) 80%,transparent)!important}
+:root[data-theme=light] .rail::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)!important}
+:root[data-theme=light] .rail .logo .lgs,:root[data-theme=light] .rail .logo img{filter:brightness(0) invert(1) drop-shadow(0 2px 6px rgba(0,0,0,.18))!important}
+:root[data-theme=light] .rail .rgrp{color:rgba(255,255,255,.66)!important}
+:root[data-theme=light] .rail .nav,:root[data-theme=light] .rail .nav *{color:rgba(255,255,255,.9)!important}
+:root[data-theme=light] .rail .nav svg{color:rgba(255,255,255,.92)!important}
+:root[data-theme=light] .rail .nav:not([aria-current=page]):hover{background:rgba(255,255,255,.14)!important}
+:root[data-theme=light] .rail .rpill,:root[data-theme=light][data-acc] .rail .rpill{background:#fff!important;border:0!important;box-shadow:0 12px 26px -12px rgba(0,0,0,.35)!important}
+:root[data-theme=light] .rail .rpill::before{background:linear-gradient(180deg,var(--lp1),var(--lp2))!important;box-shadow:none!important}
+:root[data-theme=light] .rail .nav[aria-current=page],:root[data-theme=light] .rail .nav[aria-current=page] *{color:color-mix(in srgb,var(--lp1) 85%,#0b1b2e)!important}
+:root[data-theme=light] .rail .nav[aria-current=page] svg{color:var(--lp1)!important;filter:none!important}
+:root[data-theme=light] .rail .me{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.24)!important}
+:root[data-theme=light] .rail .me,:root[data-theme=light] .rail .me *,:root[data-theme=light] .rail .me small,:root[data-theme=light] .rail .me .muted{color:#fff!important}
+/* banner in full palette colour */
+:root[data-theme=light] .hero,:root[data-theme=light][data-acc] .hero{background:radial-gradient(560px 320px at 96% 115%,color-mix(in srgb,var(--lp2) 85%,transparent),transparent 62%),radial-gradient(460px 300px at -5% -30%,rgba(255,255,255,.28),transparent 70%),linear-gradient(115deg,color-mix(in srgb,var(--lp1) 80%,#0b1b2e) 0%,var(--lp1) 45%,color-mix(in srgb,var(--lp2) 80%,var(--lp1)) 100%)!important;border:0!important;box-shadow:0 30px 60px -30px var(--lp1),0 2px 6px -2px rgba(11,40,70,.12)!important}
+:root[data-theme=light] .hero h3{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.18)!important}
+:root[data-theme=light] .hero p{color:rgba(255,255,255,.88)!important}
+:root[data-theme=light] .hero::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent)!important}
+:root[data-theme=light] .hero .ecgw .e0{stroke:rgba(255,255,255,.28)!important}
+:root[data-theme=light] .hero .ecgw .e1{stroke:#fff!important;filter:drop-shadow(0 0 6px rgba(255,255,255,.8))!important}
+:root[data-theme=light] .hero .herowm{opacity:.12!important;filter:brightness(0) invert(1)!important}
+:root[data-theme=light] .hero .medart,:root[data-theme=light] .hero .medart *{color:rgba(255,255,255,.55)!important;stroke:rgba(255,255,255,.55)!important}
+:root[data-theme=light] .hero .qs{background:rgba(255,255,255,.96)!important;border:0!important;box-shadow:0 24px 50px -24px rgba(0,0,0,.4)!important}
+/* titles, headings, stats */
+:root[data-theme=light] #ptitle{background:linear-gradient(100deg,color-mix(in srgb,var(--lp1) 70%,#0b1b2e),var(--lp1));-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-theme=light] .card.stat{background:linear-gradient(180deg,#fff 40%,color-mix(in srgb,var(--sc,var(--lp1)) 10%,#fff))!important;border-top:3px solid var(--sc,var(--lp1))!important}
+:root[data-theme=light] .card.stat .ic{background:var(--sc,var(--lp1))!important;color:#fff!important;box-shadow:0 8px 18px -8px var(--sc,var(--lp1))}
+:root[data-theme=light] .card.stat .ic svg{color:#fff!important;stroke:#fff}
+:root[data-theme=light] .card.sec{border-top:3px solid color-mix(in srgb,var(--lp1) 70%,#fff)!important}
+:root[data-theme=light] .top .tclock{background:var(--lp1)!important;border-color:transparent!important;box-shadow:0 10px 22px -12px var(--lp1)!important}
+:root[data-theme=light] .top .tclock,:root[data-theme=light] .top .tclock *{color:#fff!important}
+:root[data-theme=light] .top .tclock i{background:#fff!important}
+:root[data-theme=light] .lmnote{background:var(--lp1)!important;color:#fff!important;border-color:transparent!important}
 </style>
 </body>
 </html>
