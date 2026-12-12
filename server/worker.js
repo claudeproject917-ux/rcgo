@@ -2,6 +2,8 @@
 // Keeps the ElevenLabs and Anthropic keys secret, and only serves doctors who signed in with Google.
 // Secrets to set in Cloudflare (Settings > Variables and Secrets): ELEVENLABS_KEY, ANTHROPIC_KEY (SESSION_SECRET optional)
 // Optional plain variable: ALLOWED_EMAILS (comma-separated). Empty means any Google account.
+// Email codes for new accounts (free Brevo plan, 300 emails a day): secret BREVO_KEY, plain variable MAIL_FROM
+// (an address you verified as a sender in Brevo). Without them the app shows the code on screen for testing.
 
 const GOOGLE_CLIENT_ID = '924668638228-s15jn53pu9onq5chsjqpfb4jpinnek49.apps.googleusercontent.com';
 const ORIGINS = ['https://claudeproject917-ux.github.io', 'http://localhost:8080', 'http://localhost'];
@@ -52,6 +54,34 @@ export default {
       const allow = (env.ALLOWED_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
       if (allow.length && !allow.includes(info.email.toLowerCase())) return json({ error: 'This account is not approved for RCGO' }, 403, origin);
       return json({ session: await makeSession(env, info.email), hours: SESSION_HOURS }, 200, origin);
+    }
+
+    // Email a 6-digit code to confirm a new account or a password reset. Stateless: the code is checked with a signed token.
+    if (path === '/email-code') {
+      const { email, purpose } = await req.json().catch(() => ({}));
+      if (!/^\S+@\S+\.\S+$/.test(email || '')) return json({ error: 'Enter a valid email' }, 400, origin);
+      if (!env.BREVO_KEY || !env.MAIL_FROM) return json({ error: 'email_not_configured' }, 503, origin);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+      const exp = Date.now() + 10 * 60e3;
+      const secret = env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''));
+      const token = exp + '.' + (await hmac(secret, email.toLowerCase() + '|' + code + '|' + exp + '|' + (purpose || 'signup')));
+      const what = purpose === 'reset' ? 'reset your RCGO password' : 'confirm your new RCGO account';
+      const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:28px;border:1px solid #dbe5ee;border-radius:16px">
+        <h2 style="color:#0b1b2e;margin:0 0 8px">Your RCGO code</h2><p style="color:#566a80">Use this code to ${what}. It expires in 10 minutes.</p>
+        <div style="font-size:34px;letter-spacing:10px;font-weight:700;color:#0a8791;background:#ecf3f8;border-radius:12px;padding:16px;text-align:center">${code}</div>
+        <p style="color:#8ea2bb;font-size:12px;margin-top:18px">If you did not ask for this, you can ignore this email.</p></div>`;
+      const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_KEY, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ sender: { email: env.MAIL_FROM, name: 'RCGO' }, to: [{ email }], subject: 'Your RCGO code: ' + code, htmlContent: html }) });
+      if (!r.ok) return json({ error: 'The email could not be sent' }, 502, origin);
+      return json({ token }, 200, origin);
+    }
+    if (path === '/email-verify') {
+      const { email, code, token, purpose } = await req.json().catch(() => ({}));
+      const [exp, sig] = String(token || '').split('.');
+      if (!exp || !sig || +exp < Date.now()) return json({ ok: false, error: 'This code has expired' }, 400, origin);
+      const secret = env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''));
+      const ok = sig === (await hmac(secret, String(email || '').toLowerCase() + '|' + String(code || '') + '|' + exp + '|' + (purpose || 'signup')));
+      return json({ ok }, ok ? 200 : 400, origin);
     }
 
     const who = await readSession(env, req).catch(() => null);
