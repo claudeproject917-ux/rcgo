@@ -76,7 +76,7 @@ export default {
       if (viaEmailJS) {
         const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ service_id: env.EMAILJS_SERVICE, template_id: env.EMAILJS_TEMPLATE, user_id: env.EMAILJS_PUBLIC, accessToken: env.EMAILJS_PRIVATE, template_params: { to_email: email, code, purpose: what } }) });
-        if (!r.ok) return json({ error: 'The email could not be sent' }, 502, origin);
+        if (!r.ok) return json({ error: 'The email could not be sent', detail: (await r.text()).slice(0, 200) }, 502, origin);
         return json({ token }, 200, origin);
       }
       const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_KEY, 'content-type': 'application/json', accept: 'application/json' },
