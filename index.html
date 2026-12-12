@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-accent="forest">
 <head>
+<script>try{(function(){var m=localStorage.getItem("rcgo.mode")||"light";var d=m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.mode=m})()}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RCGO</title>
@@ -2464,6 +2465,7 @@ function extraCards(){const p=rcPrefs();const notif=('Notification' in window)?N
   ${row('Reminder sound','A short chime with each reminder.',tg('sound',p.sound)+' <button class="btn ghost sm" id="chimetest">Test</button>')}
   ${row('Desktop notifications',notif==='granted'?'On. Reminders also appear outside the app.':notif==='denied'?'Blocked in this browser. Allow them from the address bar.':'Show reminders even when RCGO is in the background.',notif==='default'?'<button class="btn sm" id="notifon">Turn on</button>':`<span class="pill ${notif==='granted'?'ok':'off'}">${notif==='granted'?'On':'Off'}</span>`)}</div>`,
  appearance:`<div class="card sec rise" data-x="disp"><h4>Display</h4>
+  ${row('Theme','Light is crisp and clinical. Dark is easier on the eyes on night shifts.',seg('mode',localStorage.getItem('rcgo.mode')||'light',[['light','Light'],['dark','Dark'],['auto','Match system']]))}
   ${row('Layout density','Compact fits more on the screen.',seg('density',p.density,[['comfort','Comfortable'],['compact','Compact']]))}
   ${row('Text size','',seg('text',p.text,[['s','Small'],['m','Medium'],['l','Large']]))}
   ${row('Animations','Reduced turns off movement across the app.',seg('motion',p.motion,[['full','Full'],['reduced','Reduced']]))}</div>`,
@@ -2669,16 +2671,16 @@ function chooser(host,opt){opt=opt||{};let sel=opt.preselect||curChoice();const 
  lc.addEventListener('keydown',e=>{if(!/Arrow/.test(e.key)||e.target.closest('.lcq'))return;const bs=[...lc.querySelectorAll('.lco:not([hidden])')];if(!bs.length)return;let i=bs.findIndex(b=>b.dataset.id===sel);i=(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;sel=bs[i].dataset.id;bs[i].focus();paint();e.preventDefault()});
  paint();return {repaint:()=>{if(opt.needChange)sel=curChoice();paint()}}}
 /* gate before sign-in */
-function gate(){if(localStorage.getItem('rcgo.uichoice'))return;const auth=document.getElementById('auth');if(!auth||auth.hidden)return;if(document.getElementById('langgate'))return;
+function gate(){try{if(sessionStorage.getItem('rcgo.gated'))return}catch(e){}const A=document.getElementById('auth'),P=document.getElementById('app'),W=document.getElementById('welcome');if(W&&!W.hidden)return;const auth=A&&!A.hidden?A:(P&&!P.hidden?P:null);if(!auth)return;if(document.getElementById('langgate'))return;
  const g=document.createElement('section');g.id='langgate';g.setAttribute('aria-label','Choose your language');
  g.innerHTML=`<div class="lgbg" aria-hidden="true"><i></i><i></i><i></i></div><div class="lgcard"><div class="lglogo"><img class="lgc" src="${LOGO_FULL}" alt="RCGO"><img class="lgw" src="${LOGO_LIGHT}" alt="" aria-hidden="true"></div><div class="lgglobe" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5"/></svg></div><h1 class="lgt">Choose your language</h1><p class="lgsub" dir="auto" aria-hidden="true"><span>اختر لغتك</span></p><div class="lghost"></div></div>`;
  g.setAttribute('data-noi18n','');document.body.appendChild(g);auth.setAttribute('aria-hidden','true');
  const t=g.querySelector('.lgt');
- chooser(g.querySelector('.lghost'),{preselect:'en',preview:ui=>{t.textContent=tx('Choose your language',ui);g.querySelector('.lgcard').dir=RTLL.has(ui)?'rtl':'ltr'},onChoose:id=>{chooseLang(id);const card=g.querySelector('.lgcard');card.classList.add('lgout');g.classList.add('out');auth.removeAttribute('aria-hidden');auth.classList.remove('authin');void auth.offsetWidth;auth.classList.add('authin');setTimeout(()=>{g.remove();auth.classList.remove('authin')},900)}});
+ chooser(g.querySelector('.lghost'),{preselect:localStorage.getItem('rcgo.uichoice')?curChoice():'en',preview:ui=>{t.textContent=tx('Choose your language',ui);g.querySelector('.lgcard').dir=RTLL.has(ui)?'rtl':'ltr'},onChoose:id=>{try{sessionStorage.setItem('rcgo.gated','1')}catch(e){}chooseLang(id);const card=g.querySelector('.lgcard');card.classList.add('lgout');g.classList.add('out');auth.removeAttribute('aria-hidden');auth.classList.remove('authin');void auth.offsetWidth;auth.classList.add('authin');setTimeout(()=>{g.remove();auth.classList.remove('authin')},900)}});
  setTimeout(()=>g.querySelector('.lco[aria-checked=true]')?.focus(),900);
  const cyc=['ar','es','ur','fr','de','fa','hi','tr','ru','pt','it','ar-EG'];let ci=0;const sub=g.querySelector('.lgsub');
  const tick=()=>{if(!document.body.contains(g)){clearInterval(tm);return}ci=(ci+1)%cyc.length;const sp=document.createElement('span');sp.textContent=tx('Choose your language',cyc[ci]);sp.lang=cyc[ci];const o=sub.firstElementChild;sub.appendChild(sp);if(o){o.classList.add('lgso');setTimeout(()=>o.remove(),600)}};const tm=setInterval(tick,2200)}
-window.__gate=()=>{localStorage.removeItem('rcgo.uichoice');gate()};
+window.__gate=()=>{localStorage.removeItem('rcgo.uichoice');try{sessionStorage.removeItem('rcgo.gated')}catch(e){}gate()};
 /* Settings card */
 paintUiCard=function(){const c=document.getElementById('uicard');if(c&&c.__ch)c.__ch.repaint();try{uiStatus(uiState)}catch(e){}};
 const _rs25=renderSettings;renderSettings=function(){_rs25();const c=document.getElementById('uicard');if(!c)return;c.onclick=null;
@@ -2690,7 +2692,7 @@ const _wel25=welcome;welcome=function(){try{const r=localStorage.getItem('rcgo.r
 /* the welcome title is no longer split into letters, so Arabic and names keep their order */
 const fixT=()=>{const h=document.getElementById('wtitle');if(h&&h.querySelector('.wl')){const t=h.getAttribute('aria-label')||h.textContent;h.removeAttribute('aria-label');h.textContent=t;try{uiApply(h)}catch(e){}h.classList.remove('wtin');void h.offsetWidth;h.classList.add('wtin')}};
 const wt=document.getElementById('wtitle');if(wt)new MutationObserver(fixT).observe(wt,{childList:true});
-gate();setTimeout(gate,300);
+gate();setTimeout(gate,300);setTimeout(gate,900);setTimeout(gate,1800);setTimeout(gate,3200);
 })();
 
 /* v25 welcome i18n */
@@ -2744,6 +2746,41 @@ document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||red())re
 document.addEventListener('pointerout',e=>{if(tgt&&!tgt.contains(e.relatedTarget))leave(tgt)},{passive:true});
 /* film grain for a printed, physical finish */
 if(!document.getElementById('grain')){const g=document.createElement('div');g.id='grain';g.setAttribute('aria-hidden','true');document.body.appendChild(g)}
+})();
+
+/* ===== v28: light and dark mode, medical details ===== */
+;(function(){const M={"ar": {"Theme": "المظهر", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "الفاتح واضح ونظيف كالعيادة. الداكن أريح للعين في المناوبات الليلية.", "Light": "فاتح", "Dark": "داكن", "Match system": "حسب الجهاز", "Switch to dark mode": "التبديل إلى الوضع الداكن", "Switch to light mode": "التبديل إلى الوضع الفاتح", "Dark mode on": "الوضع الداكن مفعّل", "Light mode on": "الوضع الفاتح مفعّل"}, "ur": {"Theme": "تھیم", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "لائٹ صاف اور کلینیکل ہے۔ ڈارک رات کی ڈیوٹی میں آنکھوں کے لیے آرام دہ ہے۔", "Light": "لائٹ", "Dark": "ڈارک", "Match system": "سسٹم کے مطابق", "Switch to dark mode": "ڈارک موڈ پر جائیں", "Switch to light mode": "لائٹ موڈ پر جائیں", "Dark mode on": "ڈارک موڈ آن", "Light mode on": "لائٹ موڈ آن"}, "fr": {"Theme": "Thème", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "Le clair est net et clinique. Le sombre repose les yeux pendant les gardes de nuit.", "Light": "Clair", "Dark": "Sombre", "Match system": "Comme le système", "Switch to dark mode": "Passer en mode sombre", "Switch to light mode": "Passer en mode clair", "Dark mode on": "Mode sombre activé", "Light mode on": "Mode clair activé"}, "es": {"Theme": "Tema", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "El claro es nítido y clínico. El oscuro descansa la vista en las guardias nocturnas.", "Light": "Claro", "Dark": "Oscuro", "Match system": "Según el sistema", "Switch to dark mode": "Cambiar a modo oscuro", "Switch to light mode": "Cambiar a modo claro", "Dark mode on": "Modo oscuro activado", "Light mode on": "Modo claro activado"}, "pt": {"Theme": "Tema", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "O claro é nítido e clínico. O escuro descansa os olhos nos plantões noturnos.", "Light": "Claro", "Dark": "Escuro", "Match system": "Igual ao sistema", "Switch to dark mode": "Mudar para modo escuro", "Switch to light mode": "Mudar para modo claro", "Dark mode on": "Modo escuro ativado", "Light mode on": "Modo claro ativado"}, "de": {"Theme": "Design", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "Hell ist klar und klinisch. Dunkel schont die Augen im Nachtdienst.", "Light": "Hell", "Dark": "Dunkel", "Match system": "Wie System", "Switch to dark mode": "Zum dunklen Modus wechseln", "Switch to light mode": "Zum hellen Modus wechseln", "Dark mode on": "Dunkler Modus an", "Light mode on": "Heller Modus an"}, "it": {"Theme": "Tema", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "Il chiaro è nitido e clinico. Lo scuro riposa gli occhi nei turni di notte.", "Light": "Chiaro", "Dark": "Scuro", "Match system": "Come il sistema", "Switch to dark mode": "Passa alla modalità scura", "Switch to light mode": "Passa alla modalità chiara", "Dark mode on": "Modalità scura attiva", "Light mode on": "Modalità chiara attiva"}, "tr": {"Theme": "Tema", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "Açık tema net ve kliniktir. Koyu tema gece nöbetlerinde gözü yormaz.", "Light": "Açık", "Dark": "Koyu", "Match system": "Sisteme göre", "Switch to dark mode": "Koyu moda geç", "Switch to light mode": "Açık moda geç", "Dark mode on": "Koyu mod açık", "Light mode on": "Açık mod açık"}, "fa": {"Theme": "پوسته", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "روشن، شفاف و بالینی است. تیره در شیفت شب برای چشم راحت‌تر است.", "Light": "روشن", "Dark": "تیره", "Match system": "مطابق سیستم", "Switch to dark mode": "رفتن به حالت تیره", "Switch to light mode": "رفتن به حالت روشن", "Dark mode on": "حالت تیره روشن شد", "Light mode on": "حالت روشن فعال شد"}, "hi": {"Theme": "थीम", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "लाइट साफ़ और क्लिनिकल है। डार्क रात की ड्यूटी में आँखों को आराम देता है।", "Light": "लाइट", "Dark": "डार्क", "Match system": "सिस्टम के अनुसार", "Switch to dark mode": "डार्क मोड पर जाएँ", "Switch to light mode": "लाइट मोड पर जाएँ", "Dark mode on": "डार्क मोड चालू", "Light mode on": "लाइट मोड चालू"}, "ru": {"Theme": "Тема", "Light is crisp and clinical. Dark is easier on the eyes on night shifts.": "Светлая — чёткая и клиническая. Тёмная бережёт глаза на ночных сменах.", "Light": "Светлая", "Dark": "Тёмная", "Match system": "Как в системе", "Switch to dark mode": "Включить тёмную тему", "Switch to light mode": "Включить светлую тему", "Dark mode on": "Тёмная тема включена", "Light mode on": "Светлая тема включена"}};
+try{for(const l in M){if(UI_BUILTIN[l])Object.assign(UI_BUILTIN[l],M[l])}for(const l in UI_BUILTIN){if(/^ar-/.test(l))Object.assign(UI_BUILTIN[l],M.ar)}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null}catch(e){}}}catch(e){}
+const H=document.documentElement;const red=()=>H.classList.contains('nomotion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const mode=()=>localStorage.getItem('rcgo.mode')||'light';
+function applyMode(m){m=m||mode();const d=m==='dark'||(m==='auto'&&mq.matches);H.dataset.theme=d?'dark':'light';H.dataset.mode=m;
+ const b=document.querySelector('.modebtn');if(b){const k=d?'Switch to light mode':'Switch to dark mode';const t=uiLook(k)||k;b.title=t;b.setAttribute('aria-label',t)}
+ document.querySelectorAll('.sgm[data-pref="mode"] [data-v]').forEach(x=>x.setAttribute('aria-checked',x.dataset.v===m));document.querySelectorAll('.sgm[data-pref="mode"]').forEach(g=>{try{sgPill(g)}catch(e){}})}
+function setMode(m,ev){const was=H.dataset.theme;localStorage.setItem('rcgo.mode',m);const go=()=>applyMode(m);
+ const will=(m==='dark'||(m==='auto'&&mq.matches))?'dark':'light';
+ if(will!==was&&document.startViewTransition&&!red()){const x=ev&&ev.clientX?ev.clientX:innerWidth-90,y=ev&&ev.clientY?ev.clientY:40;const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));H.classList.add('vtmode');
+  try{const t=document.startViewTransition(go);t.ready.then(()=>{H.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:700,easing:'cubic-bezier(.65,0,.35,1)',pseudoElement:'::view-transition-new(root)'})}).catch(()=>{});t.finished.finally(()=>H.classList.remove('vtmode'))}catch(e){go();H.classList.remove('vtmode')}}
+ else go();
+ if(will!==was)setTimeout(()=>{try{toast(will==='dark'?'Dark mode on':'Light mode on')}catch(e){}},200)}
+window.__mode=setMode;
+mq.addEventListener&&mq.addEventListener('change',()=>{if(mode()==='auto')applyMode()});
+const _sp=setPref;setPref=function(k,v){if(k==='mode'){setMode(v,window.__lastPt);return}return _sp.apply(this,arguments)};
+document.addEventListener('pointerdown',e=>{window.__lastPt={clientX:e.clientX,clientY:e.clientY}},{capture:true,passive:true});
+/* sun and moon switch in the top bar */
+function modeBtn(){const top=document.querySelector('#app .top');if(!top||top.querySelector('.modebtn'))return;const b=document.createElement('button');b.type='button';b.className='modebtn';b.setAttribute('data-noi18n','');
+ b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><mask id="mbm"><rect width="24" height="24" fill="#fff"/><circle class="mbc" cx="24" cy="2" r="7" fill="#000"/></mask><circle class="mbs" cx="12" cy="12" r="5" fill="currentColor" mask="url(#mbm)"/><g class="mbr" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.2M12 20.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M1.5 12h2.2M20.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></g></svg>';
+ const th=top.querySelector('#thbtn');th?top.insertBefore(b,th):top.appendChild(b);
+ b.addEventListener('click',e=>setMode(H.dataset.theme==='dark'?'light':'dark',e));applyMode()}
+/* medical details: ECG trace in the banner and a heartbeat sweep on every page change */
+const ECG='M0 50 H70 l8 0 q4 -8 8 0 l6 0 l5 6 l7 -44 l7 54 l6 -16 l6 0 q6 -12 12 0 H210 l8 0 q4 -8 8 0 l6 0 l5 6 l7 -44 l7 54 l6 -16 l6 0 q6 -12 12 0 H350 l8 0 q4 -8 8 0 l6 0 l5 6 l7 -44 l7 54 l6 -16 l6 0 q6 -12 12 0 H490 l8 0 q4 -8 8 0 l6 0 l5 6 l7 -44 l7 54 l6 -16 l6 0 q6 -12 12 0 H640';
+function ecg(){document.querySelectorAll('.hero:not(.hasecg)').forEach(h=>{h.classList.add('hasecg');const d=document.createElement('div');d.className='ecgw';d.setAttribute('aria-hidden','true');d.innerHTML=`<svg viewBox="0 0 640 80" preserveAspectRatio="none"><path class="e0" d="${ECG}"/><path class="e1" pathLength="1000" d="${ECG}"/></svg>`;h.appendChild(d)});
+ const top=document.querySelector('#app .top');if(top&&!top.querySelector('.ecgbar')){const e=document.createElement('div');e.className='ecgbar';e.setAttribute('aria-hidden','true');e.innerHTML=`<svg viewBox="0 0 640 24" preserveAspectRatio="none"><path pathLength="1000" d="M0 14 H260 l6 0 l4 4 l5 -14 l5 18 l4 -8 l6 0 H640"/></svg>`;top.appendChild(e)}}
+function beat(){const e=document.querySelector('#app .top .ecgbar');if(!e||red())return;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
+const _go28=go;go=function(){const r=_go28.apply(this,arguments);setTimeout(()=>{ecg();beat()},40);return r};
+let q=0;const mo=new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;ecg();modeBtn()})});
+setTimeout(()=>{applyMode();modeBtn();ecg();const a=document.getElementById('app');if(a)mo.observe(a,{childList:true,subtree:true})},150);
+const _sul=setUiLang;setUiLang=function(){const r=_sul.apply(this,arguments);setTimeout(()=>applyMode(),60);return r};
 })();
 }
 </script>
@@ -3058,6 +3095,75 @@ html.nomotion #grain{animation:none}
 @media (prefers-reduced-motion:reduce){#grain{animation:none}#app .top .tclock i{animation:none}}
 .dark #app .top .tclock,html.dark #app .top .tclock{background:rgba(14,28,52,.7);border-color:rgba(120,170,255,.14)}
 .dark #app .top .tclock b,html.dark #app .top .tclock b{color:#e7eefb}
+</style>
+<style id="pro28">
+/* ---------- clinical light palette ---------- */
+:root[data-theme=light]{color-scheme:light;--bg:#f2f6f9;--card:#ffffff;--ink:#0b1b2e;--mute:#566a80;--line:#dbe5ee;--soft:#ecf3f8;--teal:#0a8791;--hl:#d4f0ef;--ok:#0d7a57;--amber:#a5600a;--paper:rgba(10,135,145,.045);--paper2:rgba(10,135,145,.075)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#06101d;--card:#0c1828;--ink:#e6eef8;--mute:#8ea2bb;--line:#1b2b41;--soft:#102035;--teal:#3cc9c0;--hl:#103a44;--ok:#4fd1a0;--amber:#f2b65e;--paper:rgba(80,200,210,.035);--paper2:rgba(80,200,210,.06)}
+/* ECG paper behind the workspace */
+#app{background-color:var(--bg);background-image:linear-gradient(var(--paper2) 1px,transparent 1px),linear-gradient(90deg,var(--paper2) 1px,transparent 1px),linear-gradient(var(--paper) 1px,transparent 1px),linear-gradient(90deg,var(--paper) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-attachment:fixed}
+html{transition:background-color .4s}
+html.vtmode::view-transition-old(root),html.vtmode::view-transition-new(root){animation:none!important;mix-blend-mode:normal}
+html.vtmode::view-transition-old(root){z-index:1}html.vtmode::view-transition-new(root){z-index:2}
+/* ---------- sun and moon switch ---------- */
+.modebtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#d08a00;display:grid;place-items:center;margin-inline-end:8px;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 6px 16px -10px rgba(10,24,48,.35);transition:transform .35s var(--spring2,cubic-bezier(.3,1.25,.45,1)),color .4s,background .4s,border-color .4s}
+.modebtn:hover{transform:translateY(-1px) rotate(-10deg)}
+.modebtn .mbc{transition:cx .55s cubic-bezier(.3,1.25,.45,1),cy .55s cubic-bezier(.3,1.25,.45,1)}
+.modebtn .mbs{transition:r .5s cubic-bezier(.3,1.25,.45,1)}
+.modebtn .mbr{transform-origin:12px 12px;transition:transform .55s cubic-bezier(.3,1.25,.45,1),opacity .35s}
+:root[data-theme=dark] .modebtn{color:#c9d8ff}
+:root[data-theme=dark] .modebtn .mbc{cx:16px;cy:7px}
+:root[data-theme=dark] .modebtn .mbs{r:8px}
+:root[data-theme=dark] .modebtn .mbr{transform:rotate(90deg) scale(.4);opacity:0}
+/* ---------- ECG in the banner ---------- */
+.hero .ecgw{position:absolute;inset:auto 0 0 0;height:70px;pointer-events:none;z-index:0;opacity:.55;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.hero .ecgw svg{width:100%;height:100%;display:block;overflow:visible}
+.hero .ecgw path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hero .ecgw .e0{stroke:rgba(255,255,255,.10);stroke-width:1.5}
+.hero .ecgw .e1{stroke:var(--acc,#5ef0d8);stroke-width:2.2;stroke-dasharray:140 860;filter:drop-shadow(0 0 6px var(--acc,#5ef0d8));animation:ecgrun 3.6s linear infinite}
+@keyframes ecgrun{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}
+.hero>div,.hero .qs{position:relative;z-index:1}
+/* heartbeat sweep under the top bar on page change */
+
+#app .top .ecgbar{position:absolute;left:0;right:0;bottom:-12px;height:24px;pointer-events:none;opacity:0}
+#app .top .ecgbar svg{width:100%;height:100%;display:block}
+#app .top .ecgbar path{fill:none;stroke:var(--acc,var(--teal));stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:180 1000;stroke-dashoffset:180;filter:drop-shadow(0 0 4px var(--acc,var(--teal)))}
+#app .top .ecgbar.go{animation:ecgfade 1.1s ease-out both}
+#app .top .ecgbar.go path{animation:ecgsweep 1.1s cubic-bezier(.45,0,.2,1) both}
+@keyframes ecgsweep{from{stroke-dashoffset:180}to{stroke-dashoffset:-1000}}
+@keyframes ecgfade{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
+/* heartbeat rhythm for the live clock */
+#app .top .tclock i{animation:lubdub 1.6s ease-in-out infinite!important}
+@keyframes lubdub{0%,40%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(29,139,104,.0)}8%{transform:scale(1.45);box-shadow:0 0 0 5px rgba(29,139,104,.18)}16%{transform:scale(1)}24%{transform:scale(1.3);box-shadow:0 0 0 3px rgba(29,139,104,.12)}}
+@media (prefers-reduced-motion:reduce){.hero .ecgw .e1,#app .top .tclock i{animation:none!important}}
+html.nomotion .hero .ecgw .e1{animation:none}
+/* ---------- dark mode ---------- */
+:root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
+:root[data-theme=dark] #app .top .tclock{background:rgba(16,32,53,.8);border-color:var(--line);box-shadow:none}
+:root[data-theme=dark] #app .top .tclock b{color:var(--ink)}
+:root[data-theme=dark] #app .top .tclock small{color:var(--mute)}
+:root[data-theme=dark] #app .top .accchip{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 26%,#0c1828),color-mix(in srgb,var(--acc) 12%,#0c1828));color:color-mix(in srgb,var(--acc) 45%,#fff)}
+:root[data-theme=dark] .modebtn{box-shadow:none}
+:root[data-theme=dark] .lc .lcs{background:rgba(12,24,40,.7);border-color:var(--line);color:var(--mute)}
+:root[data-theme=dark] .lc .lcq{color:var(--ink)}
+:root[data-theme=dark] .card.stat>.glare,:root[data-theme=dark] .lco>.glare{background:radial-gradient(480px circle at var(--gx,50%) var(--gy,50%),rgba(140,200,255,.16),transparent 50%);mix-blend-mode:screen}
+:root[data-theme=dark] .card.stat.tilting{box-shadow:0 22px 44px -22px rgba(0,0,0,.7)}
+:root[data-theme=dark] #grain{opacity:.06}
+:root[data-theme=dark] .sgm{background:#0a1626;box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-theme=dark] .sgm button{color:var(--mute)}
+:root[data-theme=dark] .sgm button[aria-checked=true]{color:var(--ink);background:#1a2d47;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+:root[data-theme=dark] .sgm .sgi{background:#1a2d47!important}
+:root[data-theme=dark] .tg{background:#24364f}
+:root[data-theme=dark] .tg i{background:#e6eef8}
+:root[data-theme=dark] span.pill{background:#13243a;color:var(--mute)}
+:root[data-theme=dark] span.pill.off{background:rgba(229,72,77,.16);color:#ff9a8f}
+:root[data-theme=dark] span.pill.ok{background:rgba(79,209,160,.14);color:#6fe0b4}
+:root[data-theme=dark] .hero .input,:root[data-theme=dark] .hero select{background:rgba(6,16,29,.55);color:#e6eef8;border-color:rgba(160,200,255,.18)}
+:root[data-theme=dark] .hero .input option{background:#0c1828;color:#e6eef8}
+:root[data-theme=dark] .t-all>i{background:#e6eef8}
+/* light mode: crisper clinical cards */
+:root[data-theme=light] .card{box-shadow:0 1px 2px rgba(11,27,46,.05),0 12px 32px -18px rgba(11,60,90,.22)}
+:root[data-theme=light] .stat .ic{box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
 </style>
 </body>
 </html>
