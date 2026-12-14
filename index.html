@@ -1065,7 +1065,7 @@ async function process(raw,{duration,segs,blob}){
  try{const txt=await askClaude(PROMPT(raw,!!segs));steps(2);
   const r=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));if(!Array.isArray(r.turns)||!r.record)throw new Error('The draft was incomplete; please try again');
   await wait(450);steps(3);const id='r'+Date.now().toString(36);
-  if(segs)r.turns.forEach((t,i)=>{if(segs[i])t.words=segs[i].words});
+  if(segs)alignTurns(r.turns,segs);mergeTurns(r);
   const recd={id,date:nowStamp(),duration:Math.round(duration||0),place:r.place||'Outpatient consultation',summary:r.summary||'',languages:r.languages||[],turns:r.turns,record:r.record,prompts:r.prompts||[],coding:r.coding||null,audio:blob?'idb':null,status:'draft'};
   if(blob)await putAudio(id,blob);const p={...target};p.recs=[...(p.recs||[]),recd];await savePatient(p);
   await wait(400);steps(4);await wait(500);closeStage();lines=[];paintMe();go('history',{p:p.id,r:id});toast('Saved to '+p.name+'’s folder');
@@ -1676,10 +1676,10 @@ const _processAI=process;process=async function(raw,opt={}){
  try{if(srv()&&sess()&&window.__aiOff)throw Object.assign(new Error('ai_off'),{code:'ai_off'});
   const origFail=procFail;let failed=null;procFail=m=>{failed=m};
   try{await _processAI(raw,opt)}finally{procFail=origFail}
-  if(failed===null)return;if(failed!=='ai_off')return procFail(failed);throw Object.assign(new Error('ai_off'),{code:'ai_off'})}
- catch(e){if(e.code!=='ai_off')return procFail(e.message);window.__aiOff=true;
+  if(failed===null)return;throw Object.assign(new Error('ai_off'),{code:'ai_off'})}
+ catch(e){
   const {duration,segs,blob}=opt;const lang=opt.lang||'';
-  const turns=segs?segs.map((g,i)=>({n:i+1,role:g.s==='patient'?'patient':g.s==='doctor'?'doctor':(i%2?'patient':'doctor'),lang:lang||'',dialect:lang?(LCODE[lang]||lang):'',original:g.words.map(w=>w.w).join(' '),english:g.words.map(w=>w.w).join(' '),terms:[],words:g.words}))
+  const turns=segs?segs.map((g,i)=>({n:i+1,role:g.s==='patient'?'patient':g.s==='doctor'?'doctor':((/_(\d+)/.exec(g.s)||[0,i])[1]%2?'patient':'doctor'),lang:lang||'',dialect:lang?(LCODE[lang]||lang):'',original:g.words.map(w=>w.w).join(' '),english:g.words.map(w=>w.w).join(' '),terms:[],words:g.words}))
    :raw.split('\n').filter(Boolean).map((l,i)=>{const m=l.match(/^(\w+):\s*(?:\[([^\]]+)\]\s*)?(.*)$/)||[];return {n:i+1,role:m[1]==='patient'?'patient':'doctor',lang:m[2]||'',dialect:m[2]?langBy(m[2]).label:'',original:m[3]||l,english:m[3]||l,terms:[]}});
   const E=[];const id='r'+Date.now().toString(36);
   const langs=[...new Set(turns.map(t=>t.dialect).filter(Boolean))];
@@ -1895,7 +1895,7 @@ function detectLA(text){const t=String(text||'');if(!t.trim())return null;
  if(top==='ru'){const uk=/[іїєґ]/i.test(t);return {lang:uk?'Ukrainian':'Russian',accent:null,label:uk?'Ukrainian':'Russian'}}
  if(top!=='lat'){const m={hi:'Hindi',bn:'Bengali',pa:'Punjabi',ta:'Tamil',el:'Greek',he:'Hebrew',th:'Thai',zh:'Chinese',ja:'Japanese',ko:'Korean',am:'Amharic'};return {lang:m[top],accent:null,label:m[top]}}
  const toks=t.toLowerCase().replace(/[’]/g,"'").split(/[^a-zà-ÿğşıçöü'-]+/).filter(Boolean);const ls={};for(const k in LATIN){const S=new Set(LATIN[k]);ls[k]=toks.filter(w=>S.has(w)).length}
- const L=Object.keys(ls).sort((a,b)=>ls[b]-ls[a])[0];if(!ls[L])return null;const lang=LNAME2[L];if(L==='rur')return {lang:'Urdu',accent:null,label:'Roman Urdu'};
+ const L=Object.keys(ls).sort((a,b)=>ls[b]-ls[a])[0];if(!ls[L]||ls[L]<2&&toks.length<6)return null;const lang=LNAME2[L];if(L==='rur')return {lang:'Urdu',accent:null,label:'Roman Urdu'};
  let acc=null;if(ACCX[L]){const low=' '+toks.join(' ')+' ';const as={};for(const a in ACCX[L])as[a]=ACCX[L][a].filter(w=>w.includes(' ')?low.includes(' '+w+' '):toks.includes(w)).length;
   const best=Object.keys(as).sort((a,b)=>as[b]-as[a]);if(as[best[0]]>=1&&as[best[0]]>as[best[1]])acc=best[0]}
  return {lang,accent:acc,label:lang+(acc?' · '+acc+' accent':''),L}}
@@ -3153,7 +3153,7 @@ async function freeStt(file){
  if(!words.length&&j.segments)words=j.segments.flatMap(s=>String(s.text||'').trim().split(/\s+/).filter(Boolean).map((t,i,a)=>({type:'word',text:t,start:s.start+(s.end-s.start)*i/a.length,end:s.start+(s.end-s.start)*(i+1)/a.length,speaker_id:'speaker_0'})));
  if(!words.length&&!(j.text||'').trim())return null;
  /* Whisper has no speaker labels: split turns at long pauses so the record still reads as a conversation */
- let sp=0;for(let i=1;i<words.length;i++){if(words[i].start-words[i-1].end>1.2)sp=1-sp;words[i].speaker_id='speaker_'+sp}
+ const sb=(j.segments||[]).map(x=>+x.start||0);let sp=0,ln=0,si=0;if(words[0])words[0].speaker_id='speaker_0.0';for(let i=1;i<words.length;i++){const gap=words[i].start-words[i-1].end;let ns=si;while(ns+1<sb.length&&words[i].start>=sb[ns+1]-0.05)ns++;if(gap>1.2)sp=1-sp;if(gap>0.6||ns!==si)ln++;si=ns;words[i].speaker_id='speaker_'+sp+'.'+ln}
  return new Response(JSON.stringify({language_code:GLANG[String(j.language||'').toLowerCase()]||'',words,text:j.text||'',engine:'whisper-large-v3'}),{status:200,headers:{'content-type':'application/json'}})}
 const _stt39=sttFetch;sttFetch=async function(f){const file=f.get&&f.get('file');
  if(file&&sttMode()==='free'){const r=await freeStt(file);if(r)return r}
@@ -3295,6 +3295,39 @@ function hisDialog(bundle){const d=$('#dlg');d.innerHTML=`<form method="dialog">
  d.querySelector('#hset').onclick=()=>{d.close();go('settings')}}
 const _act40=act;act=async function(a){if(a==='his')return hisSend(true);const r=await _act40.apply(this,arguments);if(a==='sign'){try{enhActs()}catch(e){}const o=org();if(o.fhir&&o.auto!==false)hisSend(false)}return r};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.hisbtn');if(b&&!b.closest('#acts')){e.preventDefault();hisSend(true)}});
+try{(function(){const M={"ar": {"Morning shift": "المناوبة الصباحية", "Afternoon shift": "مناوبة الظهيرة", "Evening shift": "المناوبة المسائية"}, "ur": {"Morning shift": "صبح کی شفٹ", "Afternoon shift": "دوپہر کی شفٹ", "Evening shift": "شام کی شفٹ"}, "fr": {"Morning shift": "Garde du matin", "Afternoon shift": "Garde de l'après-midi", "Evening shift": "Garde du soir"}, "es": {"Morning shift": "Turno de mañana", "Afternoon shift": "Turno de tarde", "Evening shift": "Turno de noche"}, "pt": {"Morning shift": "Turno da manhã", "Afternoon shift": "Turno da tarde", "Evening shift": "Turno da noite"}, "de": {"Morning shift": "Frühdienst", "Afternoon shift": "Spätdienst", "Evening shift": "Abenddienst"}, "it": {"Morning shift": "Turno del mattino", "Afternoon shift": "Turno del pomeriggio", "Evening shift": "Turno serale"}, "tr": {"Morning shift": "Sabah vardiyası", "Afternoon shift": "Öğleden sonra vardiyası", "Evening shift": "Akşam vardiyası"}, "fa": {"Morning shift": "شیفت صبح", "Afternoon shift": "شیفت عصر", "Evening shift": "شیفت شب"}, "hi": {"Morning shift": "सुबह की शिफ्ट", "Afternoon shift": "दोपहर की शिफ्ट", "Evening shift": "शाम की शिफ्ट"}, "ru": {"Morning shift": "Утренняя смена", "Afternoon shift": "Дневная смена", "Evening shift": "Вечерняя смена"}};for(const l in M){if(UI_BUILTIN[l])Object.assign(UI_BUILTIN[l],M[l])}for(const l in UI_BUILTIN){if(/^ar-/.test(l))Object.assign(UI_BUILTIN[l],M.ar)}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null}catch(e){}}})()}catch(e){}
+/* v41: every heard word lands in the dialogue, readable dropdowns in dark mode, a scene for morning, afternoon and evening */
+/* ---------- dialogue: map every transcribed word onto the AI's turns, then merge back-to-back turns of one speaker ---------- */
+const tok41=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[ً-ٰٟ̀-ͯ]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean);
+function alignTurns(turns,segs){if(!Array.isArray(turns)||!segs||!segs.length)return;
+ if(turns.length===segs.length){turns.forEach((t,i)=>{t.words=segs[i].words});return}
+ const W=segs.flatMap(g=>g.words||[]);if(!W.length)return;const cnt=turns.map(t=>Math.max(1,tok41(t.original).length));const C=cnt.reduce((a,b)=>a+b,0);let p=0,acc=0;
+ turns.forEach((t,i)=>{acc+=cnt[i];const left=turns.length-1-i;let end=left?Math.round(W.length*acc/C):W.length;
+  const nx=left&&tok41(turns[i+1].original)[0];
+  if(nx){let hit=-1;for(let d=0;d<=8&&hit<0;d++){for(const e of [end+d,end-d]){if(e>p&&e<W.length&&tok41(W[e].w)[0]===nx){hit=e;break}}}if(hit>0)end=hit}
+  end=Math.min(W.length-left>p?W.length-left:W.length,Math.max(end,p+1));if(end<p)end=p;t.words=W.slice(p,end);p=end});
+ if(p<W.length){const t=turns[turns.length-1];t.words=[...(t.words||[]),...W.slice(p)]}}
+function mergeTurns(r){if(!r||!Array.isArray(r.turns)||r.turns.length<2)return;const out=[],map={};
+ r.turns.forEach((t,i)=>{const n=t.n||i+1,last=out[out.length-1];
+  if(last&&last.role===t.role){last.original=((last.original||'')+' '+(t.original||'')).trim();last.english=((last.english||'')+' '+(t.english||'')).trim();last.terms=[...(last.terms||[]),...(t.terms||[])];if(t.words)last.words=[...(last.words||[]),...t.words];map[n]=out.length}
+  else{out.push({...t});map[n]=out.length}});
+ out.forEach((t,i)=>t.n=i+1);
+ const walk=o=>{if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object'){for(const k in o){if(k==='src'&&Array.isArray(o[k]))o[k]=[...new Set(o[k].map(x=>map[x]||x))];else walk(o[k])}}};
+ walk(r.record);walk(r.prompts);walk(r.coding);r.turns=out}
+/* ---------- a scene for each part of the day on the dashboard ---------- */
+function todNow(){const h=new Date().getHours();return h>=5&&h<12?'morning':h>=12&&h<18?'afternoon':'evening'}
+const TOD_ICON={morning:'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 4v3M5.6 8.6l1.8 1.8M18.4 8.6l-1.8 1.8M2.5 14h2M19.5 14h2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+ afternoon:'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ evening:'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>'};
+function todScene(t){const stars=t==='evening'?Array.from({length:34},(_,i)=>{const x=(i*37.7)%100,y=(i*23.3)%62,s=(i%3)+1;return `<i class="st" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--s:${s}px;--d:${(i%7)*.45}s"></i>`}).join(''):'';
+ const clouds=t==='afternoon'?'<i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i>':t==='morning'?'<i class="cl c1 m"></i><i class="cl c2 m"></i>':'';
+ return `<span class="todscene" aria-hidden="true">${stars}<i class="orb"><b></b></i>${t==='morning'?'<i class="rays"></i>':''}${clouds}<svg class="hills" viewBox="0 0 1200 160" preserveAspectRatio="none"><path class="h1" d="M0 120 C 180 60 320 70 470 105 S 760 150 900 98 1100 70 1200 92 V160 H0Z"/><path class="h2" d="M0 140 C 220 100 380 118 560 132 S 900 108 1200 128 V160 H0Z"/></svg></span>`}
+function enhHero(){const h=document.querySelector('#page .hero');if(!h)return;const t=todNow();if(h.dataset.tod===t)return;h.dataset.tod=t;
+ h.classList.remove('tod-morning','tod-afternoon','tod-evening');h.classList.add('tod-'+t);h.querySelector('.todscene')?.remove();h.insertAdjacentHTML('afterbegin',todScene(t));
+ const h3=h.querySelector('h3');if(h3){h3.parentElement.querySelector('.todchip')?.remove();const c=document.createElement('span');c.className='todchip';c.innerHTML=TOD_ICON[t]+'<span>'+esc(T40(t==='morning'?'Morning shift':t==='afternoon'?'Afternoon shift':'Evening shift'))+'</span>';h3.before(c);
+  try{const g=greet(),nm=(me?.name||'Doctor').split(' ').slice(0,2).join(' ');const want=(()=>{try{const k=uiLook(g+', {s}');return k?k.replace('{s}',nm):null}catch(e){return null}})();if(want&&h3.textContent.trim()!==want.trim()&&!h3.children.length)h3.textContent=want}catch(e){}}}
+setInterval(()=>{const h=document.querySelector('#page .hero');if(h&&h.dataset.tod&&h.dataset.tod!==todNow()){try{go('dash')}catch(e){}}},60000);
+new MutationObserver(()=>{try{enhHero()}catch(e){}}).observe(document.body,{childList:true,subtree:true});
 }
 </script>
 <style id="pro23">
@@ -4081,6 +4114,44 @@ html[data-mode=dark] .hisok,.dark .hisok{color:#7fe6c2}
 #lready .recgo span{width:40px;height:40px;border-radius:50%;background:#fff}
 #lready .lbtn{margin-top:6px}
 #pdcard{z-index:6}
+</style>
+<style>
+:root[data-theme=dark]{color-scheme:dark}
+#live,#pdcard,#lready{color-scheme:dark}
+:root[data-theme=dark] select option,:root[data-theme=dark] select optgroup,#live select option,#pdcard select option{background:#10221e;color:#e8f3ef}
+:root[data-theme=light] select option{background:#fff;color:#0f1f1b}
+#pdcard select,#pdcard input,#pdcard .input{color:#e8f3ef}
+/* time-of-day hero */
+#app #page .hero.tod-morning{background:radial-gradient(520px 260px at 46% 118%,rgba(255,176,72,.55),transparent 65%),linear-gradient(165deg,#0a3440 0%,#0d5458 42%,#1d6b5e 64%,#b8651f 100%)!important}
+#app #page .hero.tod-afternoon{background:radial-gradient(420px 260px at 48% -20%,rgba(255,244,200,.45),transparent 65%),linear-gradient(170deg,#0a4b78 0%,#0d6fa5 45%,#1592c4 75%,#2bb0c9 100%)!important}
+#app #page .hero.tod-evening{background:radial-gradient(600px 240px at 50% 125%,rgba(42,209,196,.28),transparent 65%),linear-gradient(170deg,#040c1d 0%,#081a36 45%,#0b2a48 75%,#0d3a4c 100%)!important}
+.hero[data-tod] .herogrid{opacity:.45}
+.todscene{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit}
+.todscene .orb{position:absolute;display:block;border-radius:50%}
+.tod-morning .todscene .orb{width:150px;height:150px;left:40%;bottom:6px;background:radial-gradient(circle at 50% 50%,#fff6d6 0%,#ffd57a 38%,#ffab40 62%,rgba(255,150,60,0) 72%);filter:drop-shadow(0 0 40px rgba(255,180,80,.7));animation:todrise 2.6s cubic-bezier(.2,.8,.2,1) both,todglow 6s ease-in-out 2.6s infinite alternate}
+.tod-morning .todscene .rays{position:absolute;left:calc(40% + 75px - 260px);bottom:-184px;width:520px;height:520px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,214,140,.16) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);animation:spin 60s linear infinite}
+.tod-afternoon .todscene .orb{width:92px;height:92px;left:44%;top:18px;background:radial-gradient(circle,#ffffff 0%,#fff3c4 45%,#ffd36b 70%,rgba(255,211,107,0) 74%);box-shadow:0 0 70px 30px rgba(255,236,170,.35);animation:todglow 5s ease-in-out infinite alternate}
+.tod-evening .todscene .orb{width:84px;height:84px;left:45%;top:22px;background:radial-gradient(circle at 40% 40%,#fbfaf2,#e6e3d2 60%,#cfcbb5);box-shadow:0 0 50px 12px rgba(230,240,255,.22);-webkit-mask:radial-gradient(circle at 72% 30%,transparent 36%,#000 37%);mask:radial-gradient(circle at 72% 30%,transparent 36%,#000 37%);animation:todfloat 9s ease-in-out infinite alternate}
+.todscene .st{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);opacity:.25;animation:twinkle 3.2s ease-in-out var(--d) infinite}
+.todscene .cl{position:absolute;display:block;height:34px;border-radius:40px;background:rgba(255,255,255,.75);filter:blur(1px);box-shadow:30px -14px 0 6px rgba(255,255,255,.7),62px 2px 0 -2px rgba(255,255,255,.65)}
+.todscene .cl.m{background:rgba(255,226,190,.42);box-shadow:30px -14px 0 6px rgba(255,226,190,.38),62px 2px 0 -2px rgba(255,226,190,.34)}
+.todscene .c1{width:110px;top:34px;left:-160px;animation:cloud 48s linear infinite}
+.todscene .c2{width:80px;top:96px;left:-160px;opacity:.75;animation:cloud 64s linear -22s infinite}
+.todscene .c3{width:130px;top:150px;left:-180px;opacity:.55;animation:cloud 80s linear -50s infinite}
+.todscene .hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:96px}
+.tod-morning .hills .h1{fill:rgba(6,40,38,.55)}.tod-morning .hills .h2{fill:rgba(4,30,30,.7)}
+.tod-afternoon .hills .h1{fill:rgba(8,70,90,.45)}.tod-afternoon .hills .h2{fill:rgba(6,55,75,.6)}
+.tod-evening .hills .h1{fill:rgba(2,10,24,.6)}.tod-evening .hills .h2{fill:rgba(1,6,16,.8)}
+.todchip{display:inline-flex;align-items:center;gap:7px;margin:0 0 10px;padding:6px 12px 6px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:chipin .7s cubic-bezier(.2,.8,.2,1) both}
+.tod-morning .todchip svg{color:#ffd57a}.tod-afternoon .todchip svg{color:#fff1b8}.tod-evening .todchip svg{color:#e9e6d6}
+.hero[data-tod] h3{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+@keyframes todrise{from{transform:translateY(90px);opacity:0}to{transform:none;opacity:1}}
+@keyframes todglow{from{filter:drop-shadow(0 0 26px rgba(255,190,90,.45))}to{filter:drop-shadow(0 0 54px rgba(255,190,90,.8))}}
+@keyframes todfloat{from{transform:translateY(0)}to{transform:translateY(10px)}}
+@keyframes twinkle{0%,100%{opacity:.18}50%{opacity:.95}}
+@keyframes cloud{from{transform:translateX(0)}to{transform:translateX(1500px)}}
+@keyframes chipin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.todscene *{animation:none!important}.todscene .st{opacity:.6}}
 </style>
 </body>
 </html>
