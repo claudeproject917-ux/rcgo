@@ -4,6 +4,8 @@
 <script>try{(function(){var m=localStorage.getItem("rcgo.mode")||"light";var d=m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.mode=m;if(!localStorage.getItem("rcgo.v34acc")){localStorage.setItem("rcgo.v34acc","1");localStorage.setItem("rcgo.accent","tidal");localStorage.setItem("rcgo.accentLight","evergreen")}var A=d?["tidal","sapphire","aurora","emeraldn","gold","arctic"]:["evergreen","sky","mint","ocean","sage","sand"],a=localStorage.getItem(d?"rcgo.accent":"rcgo.accentLight");document.documentElement.dataset.accent=A.indexOf(a)>=0?a:A[0]})()}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock">
 <title>RCGO</title>
 <meta name="description" content="RCGO records doctor-patient consultations in Arabic dialects, English, French and Urdu, writes them up in Standard English, and prepares coding, pre-authorisation and claims.">
 <meta property="og:title" content="RCGO, the clinical scribe and claims app">
@@ -3400,6 +3402,8 @@ function enhReveal(){if(!io43)return;document.querySelectorAll('#page .card:not(
 /* ---------- toasts with a progress line ---------- */
 try{const t=document.getElementById('toast');if(t){let last='';new MutationObserver(()=>{const on=t.classList.contains('show');const key=on?t.textContent+'|'+(toast.h||''):'';if(key===last)return;last=key;if(on){t.classList.remove('tp');void t.offsetWidth;t.classList.add('tp')}}).observe(t,{attributes:true,attributeFilter:['class'],childList:true})}}catch(e){}
 let __q43=false;new MutationObserver(()=>{if(__q43)return;__q43=true;requestAnimationFrame(()=>{__q43=false;for(const f of [enhActs43,enhPal,enhGlance,enhNet,enhReveal])try{f()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+try{(function(){const M={};for(const l in M){if(UI_BUILTIN[l])Object.assign(UI_BUILTIN[l],M[l])}for(const l in UI_BUILTIN){if(/^ar-/.test(l))Object.assign(UI_BUILTIN[l],M.ar)}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null}catch(e){}}})()}catch(e){}
+/* v44: css-only release */
 }
 </script>
 <style id="pro23">
@@ -4331,6 +4335,58 @@ html[data-mode=dark] .hisok,.dark .hisok{color:#7fe6c2}
 .palacts .pci{width:8px;height:8px;border-radius:3px;background:linear-gradient(135deg,var(--g2,#2563eb),var(--g3,#14b8a6))}
 .palacts span{flex:1}.palacts kbd{font:700 11px/1 inherit;padding:3px 6px;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent)}
 @media (prefers-reduced-motion:reduce){#app .content::before,#app .content::after,.netpill i,.gi,.r43 .rfg{animation:none!important}.r43 .rfg{stroke-dashoffset:var(--off)}#page .card.rv43{opacity:1;transform:none}}
+</style>
+<style>
+/* v44: stop browser "auto dark" from half-darkening the light theme, readable stat numbers, calm medical colours, more motion */
+:root[data-theme=light]{color-scheme:only light}
+:root[data-theme=dark]{color-scheme:only dark}
+/* calm clinical colour family: teal, blue, cyan, emerald, amber for pending, red only for alerts */
+:root,:root[data-theme=light]{--c1:#0e8f83;--c2:#d64545;--c3:#c98208;--c4:#2563eb;--c5:#0891b2;--c6:#15935f}
+:root[data-theme=dark]{--c1:#2dd4bf;--c2:#f87171;--c3:#fbbf24;--c4:#60a5fa;--c5:#22d3ee;--c6:#34d399}
+#page .stats>.card.stat:nth-child(1){--sc:var(--c1)!important}#page .stats>.card.stat:nth-child(2){--sc:var(--c4)!important}
+#page .stats>.card.stat:nth-child(3){--sc:var(--c3)!important}#page .stats>.card.stat:nth-child(4){--sc:var(--c5)!important}
+/* numbers: solid, high contrast, lightly tinted */
+#app .card.stat .v{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:currentColor!important;color:color-mix(in srgb,var(--sc) 30%,#0b1a2a)!important;text-shadow:none}
+:root[data-theme=dark] #app .card.stat .v{color:color-mix(in srgb,var(--sc) 22%,#ffffff)!important}
+#app .card.stat .dl{color:color-mix(in srgb,var(--sc) 85%,#0b1a2a)!important}
+:root[data-theme=dark] #app .card.stat .dl{color:color-mix(in srgb,var(--sc) 80%,#fff)!important}
+/* bar tracks */
+#app .card.stat .bar{background:color-mix(in srgb,var(--sc) 14%,#eef2f6)!important;height:6px;border-radius:99px}
+:root[data-theme=dark] #app .card.stat .bar{background:color-mix(in srgb,var(--sc) 16%,rgba(255,255,255,.06))!important}
+#app .card.stat .bar i{border-radius:99px}
+/* light and dark tile surfaces, set explicitly */
+:root[data-theme=light] #app .card.stat{background-color:#fff!important;color:#0b1a2a}
+:root[data-theme=light] #app .card.stat .k{color:#5b6b7c!important}
+/* today at a glance */
+:root[data-theme=light] #glance{background:linear-gradient(180deg,#ffffff,#f6fafb)!important;color:#0b1a2a!important;border:1px solid #e3eaf0!important}
+:root[data-theme=light] #glance h4{color:#0b1a2a!important}
+:root[data-theme=light] #glance .gi{background:color-mix(in srgb,var(--lp1,#0e8f83) 6%,#fff);border-color:color-mix(in srgb,var(--lp1,#0e8f83) 18%,#fff)}
+:root[data-theme=light] #glance .gi b{color:#0b1a2a}:root[data-theme=light] #glance .gi small{color:#5b6b7c;opacity:1}
+:root[data-theme=dark] #glance{background:linear-gradient(180deg,var(--dcard,#0f1f24),color-mix(in srgb,var(--dcard,#0f1f24) 85%,#000))!important;color:#e8f3ef!important}
+/* nav icon colours: one calm medical family */
+.rail .nav[data-v=dash]{--ni:#2dd4bf}.rail .nav[data-v=patients]{--ni:#60a5fa}.rail .nav[data-v=schedule]{--ni:#38bdf8}.rail .nav[data-v=history]{--ni:#34d399}
+.rail .nav[data-v=tasks]{--ni:#fbbf24}.rail .nav[data-v=claims]{--ni:#22d3ee}.rail .nav[data-v=letters]{--ni:#93b4e8}.rail .nav[data-v=analytics]{--ni:#5eead4}.rail .nav[data-v=settings]{--ni:#94a3b8}
+:root[data-theme=light] .rail .nav[data-v=dash]{--ni:#0d9488}:root[data-theme=light] .rail .nav[data-v=patients]{--ni:#2563eb}:root[data-theme=light] .rail .nav[data-v=schedule]{--ni:#0284c7}:root[data-theme=light] .rail .nav[data-v=history]{--ni:#059669}
+:root[data-theme=light] .rail .nav[data-v=tasks]{--ni:#c98208}:root[data-theme=light] .rail .nav[data-v=claims]{--ni:#0891b2}:root[data-theme=light] .rail .nav[data-v=letters]{--ni:#3b6fb6}:root[data-theme=light] .rail .nav[data-v=analytics]{--ni:#0f766e}:root[data-theme=light] .rail .nav[data-v=settings]{--ni:#475569}
+/* motion */
+.rail .nav:hover{transform:translateX(3px)}[dir=rtl] .rail .nav:hover{transform:translateX(-3px)}
+#page tbody tr{animation:row44 .45s cubic-bezier(.2,.8,.2,1) both}
+#page tbody tr:nth-child(2){animation-delay:.04s}#page tbody tr:nth-child(3){animation-delay:.08s}#page tbody tr:nth-child(4){animation-delay:.12s}#page tbody tr:nth-child(5){animation-delay:.16s}#page tbody tr:nth-child(n+6){animation-delay:.2s}
+#page tbody tr{transition:background-color .2s}
+@keyframes row44{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#page .chip,#page .pill,#page .tchip{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background-color .2s}
+#page .chip:hover,#page .tchip:hover{transform:translateY(-1px)}
+.input,select.input,textarea.input{transition:border-color .2s,box-shadow .25s,background-color .2s}
+#ptitle{animation:tin44 .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tin44{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+[dir=rtl] #ptitle{animation-name:tin44r}@keyframes tin44r{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.card.stat .v{animation:num44 .7s cubic-bezier(.2,.8,.2,1) .15s both}
+@keyframes num44{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.btn{transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background-color .2s,filter .2s}
+.btn:active{transform:scale(.97)}
+.sgm button,.seg button{transition:color .25s,background-color .25s}
+html.nomotion #page tbody tr,html.nomotion #ptitle,html.nomotion .card.stat .v{animation:none}
+@media (prefers-reduced-motion:reduce){#page tbody tr,#ptitle,.card.stat .v{animation:none}.rail .nav:hover{transform:none}}
 </style>
 </body>
 </html>
