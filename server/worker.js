@@ -130,6 +130,25 @@ export default {
       return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', ...cors(origin) } });
     }
 
+    // Free AI step (dialogue, health record, coding) through Groq when there is no Anthropic key.
+    if (path === '/claude' && !env.ANTHROPIC_KEY && env.GROQ_KEY) {
+      const { prompt } = await req.json().catch(() => ({}));
+      if (!prompt || prompt.length > 400000) return json({ error: 'Bad request' }, 400, origin);
+      const est = Math.ceil(prompt.length / 3);
+      let last = null;
+      for (const model of ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b']) {
+        const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + env.GROQ_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({ model, temperature: 0.2, max_completion_tokens: Math.max(1500, Math.min(6000, 7800 - est)), messages: [{ role: 'user', content: prompt }], ...(model.startsWith('openai/') ? { reasoning_effort: 'low' } : { reasoning_format: 'hidden' }) }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) return json({ content: [{ type: 'text', text: j.choices?.[0]?.message?.content || '' }], stop_reason: 'end_turn', model }, 200, origin);
+        last = { status: r.status, j };
+      }
+      return json({ error: last?.j?.error?.message || 'AI unavailable' }, last?.status || 502, origin);
+    }
+
     // Health record, translation and coding.
     if (path === '/claude') {
       const { prompt } = await req.json().catch(() => ({}));
