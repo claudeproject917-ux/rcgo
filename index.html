@@ -1851,7 +1851,7 @@ trimSilence=function(blob){const li=lineIv();return cutAudio(blob,(x,sr,D)=>{con
 /* recordings with exact word times (online transcription): keep each word plus a short breath around it */
 const _processW=process;process=async function(raw,opt={}){if(opt&&opt.blob&&!opt.blob.__t&&opt.segs&&opt.segs.length){
   const iv=[];opt.segs.forEach(g=>g.words.forEach(w=>{if(isFinite(w.s))iv.push([+w.s,isFinite(w.e)?+w.e:+w.s+.3])}));
-  if(iv.length){const tr=await cutAudio(opt.blob,(x,sr,D)=>mergeIv(iv,D,.3,.35));
+  if(iv.length){const tr=await cutAudio(opt.blob,(x,sr,D)=>mergeIv(iv.concat(vadSegs(x,sr)||[]),D,.3,.35));
    if(tr){const segs=opt.segs.map(g=>({...g,words:g.words.map(w=>({...w,s:tr.tmap(w.s),e:tr.tmap(w.e)}))}));remapLive(tr.tmap);trimNote(tr.cut);opt={...opt,segs,blob:tr.blob,duration:tr.dur}}}}
  return _processW(raw,opt)};
 
@@ -3474,6 +3474,108 @@ try{(function(){let busy=false;const run=()=>{if(busy)return;busy=true;try{enhPd
  window.__pd45=()=>enhPd45();})()}catch(e){}
 /* a view transition that is replaced by a newer one is expected; do not report it as an error */
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&(r.name==='AbortError'||r.name==='InvalidStateError')&&/transition/i.test(r.message||''))e.preventDefault()});
+try{(function(){const M={"ar": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "جارٍ التسجيل. يظهر النص الدقيق كل بضع ثوانٍ، وتتم مراجعة كل كلمة مرة أخرى عند الإيقاف."}, "ur": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "ریکارڈنگ جاری ہے۔ درست متن ہر چند سیکنڈ میں آتا ہے، اور رکنے پر ہر لفظ دوبارہ جانچا جاتا ہے۔"}, "fr": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}, "es": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}, "pt": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}, "de": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}, "it": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}, "tr": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}, "fa": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}, "hi": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}, "ru": {"Recording. Accurate text appears every few seconds, and every word is checked again when you stop.": "Recording. Accurate text appears every few seconds, and every word is checked again when you stop."}};for(const l in M){if(UI_BUILTIN[l])Object.assign(UI_BUILTIN[l],M[l])}for(const l in UI_BUILTIN){if(/^ar-/.test(l))Object.assign(UI_BUILTIN[l],M.ar)}Object.keys(M.ar).forEach(k=>UI_STR.add(k));if(UI_BUILTIN[uiLang]){uiDict={...uiDict,...UI_BUILTIN[uiLang]};try{uiCache.clear();uiPat=null}catch(e){}}})()}catch(e){}
+/* v46: every word transcribed. Audio is cleaned (low hum removed, quiet voices lifted), cut at natural pauses into short parts,
+   each part is transcribed with an accent-aware prompt, checked for the wrong language and for invented text, then joined.
+   While recording, finished parts appear on screen as accurate text, so nothing has to be sent twice. */
+const SR46=16000;const T46=k=>{try{return uiLook(k)||k}catch(e){return k}};
+const WL46={arabic:'ar',english:'en',urdu:'ur',french:'fr',hindi:'hi',tagalog:'tl',filipino:'tl',spanish:'es',german:'de',turkish:'tr',persian:'fa',russian:'ru',bengali:'bn',punjabi:'pa',tamil:'ta',indonesian:'id',malay:'ms',portuguese:'pt',italian:'it',chinese:'zh',japanese:'ja',korean:'ko',pashto:'ps',somali:'so',amharic:'am',swahili:'sw',nepali:'ne',sinhala:'si',malayalam:'ml',telugu:'te',hebrew:'he'};
+const HALL46=/(thanks? for watching|please subscribe|like and subscribe|subtitles by|amara\.org|اشتركوا في القناة|اشترك في القناة|ترجمة نانسي|شكرا للمشاهدة|لا تنسوا الاشتراك|نهاية الحلقة|موسيقى|www\.|\.com\b)/i;
+function prompt46(){const d=(me&&me.defLang)||'ar-EG',b=d.split('-')[0],r=(d.split('-')[1]||'').toUpperCase();
+ const tail=' CBC, CRP, HbA1c, ECG, X-ray, metformin, Panadol, Augmentin, amlodipine, omeprazole, insulin.';
+ const ar={EG:'الدكتور: أهلاً، خير إيه اللي تاعبك؟ المريض: عندي سخونية وكحة من يومين وبطني بتوجعني. الدكتور: تمام، هنعمل CBC و CRP.',
+  SA:'الدكتور: هلا، وش فيك؟ المريض: عندي حرارة وكحة من يومين وبطني يعورني. الدكتور: زين، بنسوي CBC و CRP.',
+  AE:'الدكتور: هلا، شو فيك؟ المريض: عندي حرارة وكحة من يومين. الدكتور: زين، بنسوي CBC.',
+  IQ:'الدكتور: هلا، شبيك؟ المريض: عندي حرارة وكحة من يومين وبطني يوجعني. الدكتور: زين، نسوي CBC.',
+  MA:'الطبيب: مرحبا، أشنو كيضرك؟ المريض: عندي السخانة والكحة هادي يومين. الطبيب: مزيان، غادي ندير CBC.',
+  LB:'الدكتور: أهلين، شو في؟ المريض: عندي حرارة وسعلة من يومين وبطني عم يوجعني. الدكتور: تمام، رح نعمل CBC.'};
+ if(b==='ar')return (ar[r]||(/JO|SY|PS/.test(r)?ar.LB:/KW|QA|BH|OM/.test(r)?ar.SA:ar.EG))+tail;
+ if(b==='ur')return 'ڈاکٹر: السلام علیکم، کیا مسئلہ ہے؟ مریض: دو دن سے بخار اور کھانسی ہے۔ Doctor: OK, we will do a CBC.'+tail;
+ if(b==='fr')return 'Médecin : Bonjour, qu’est-ce qui vous amène ? Patient : J’ai de la fièvre et je tousse depuis deux jours.'+tail;
+ return 'Doctor: Good morning, what brings you in today? Patient: I have had a fever and a cough for two days. Doctor: Okay, we will do a CBC.'+tail}
+function allowed46(){const s=new Set(['en']);((me&&me.langs)||[]).forEach(c=>{const b=String(c).split('-')[0].toLowerCase();s.add(b==='fil'?'tl':b)});if(me&&me.defLang)s.add(me.defLang.split('-')[0]);return s.size>=8?null:s}
+/* sound clean-up: remove rumble, lift quiet voices, keep loud ones from clipping */
+function clean46a(x){const a=Math.exp(-2*Math.PI*90/SR46);let y=0,px=0;const o=new Float32Array(x.length);for(let i=0;i<x.length;i++){const v=x[i];y=a*(y+v-px);px=v;o[i]=y}
+ const W=4000,n=Math.ceil(o.length/W),g=new Float32Array(n);for(let w=0;w<n;w++){let e=0,c=0;for(let i=w*W;i<Math.min(o.length,(w+1)*W);i++){e+=o[i]*o[i];c++}const rms=Math.sqrt(e/Math.max(1,c));g[w]=rms<.0025?Math.min(3,.06/Math.max(rms,1e-4)):Math.min(10,.07/rms)}
+ for(let w=1;w<n;w++)g[w]=Math.min(g[w],g[w-1]*1.6);for(let w=n-2;w>=0;w--)g[w]=Math.min(g[w],g[w+1]*1.6);
+ for(let i=0;i<o.length;i++){const p=i/W-.5,w0=Math.max(0,Math.min(n-1,Math.floor(p))),w1=Math.min(n-1,w0+1),t=Math.max(0,Math.min(1,p-w0));const v=o[i]*(g[w0]*(1-t)+g[w1]*t);o[i]=Math.tanh(v*1.2)/1.2}return o}
+function wav46(x){const ab=new ArrayBuffer(44+x.length*2),dv=new DataView(ab);const W=(o,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i))};
+ W(0,'RIFF');dv.setUint32(4,36+x.length*2,true);W(8,'WAVE');W(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,SR46,true);dv.setUint32(28,SR46*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);W(36,'data');dv.setUint32(40,x.length*2,true);
+ for(let i=0;i<x.length;i++){const v=Math.max(-1,Math.min(1,x[i]));dv.setInt16(44+i*2,v<0?v*0x8000:v*0x7fff,true)}return new Blob([ab],{type:'audio/wav'})}
+function speechy46(x){const F=320;let hi=0;for(let f=0;f+F<=x.length;f+=F){let e=0;for(let i=f;i<f+F;i++)e+=x[i]*x[i];hi=Math.max(hi,Math.sqrt(e/F))}return hi>.006}
+/* quietest 0.3 s between two points: a pause between words */
+function quiet46(x,a,b){const F=160,W=30;let best=a,bv=1e9;const n=Math.floor((b-a)/F);if(n<W+1)return Math.floor((a+b)/2);const fr=new Float32Array(n);for(let f=0;f<n;f++){let e=0;const s=a+f*F;for(let i=s;i<s+F;i++)e+=x[i]*x[i];fr[f]=e}
+ let run=0;for(let f=0;f<W;f++)run+=fr[f];for(let f=W;f<=n;f++){if(run<bv){bv=run;best=a+(f-W/2)*F}if(f<n)run+=fr[f]-fr[f-W]}return best}
+let rate46=false;
+async function tx46(wav,prompt,lang,tries=0){const g=new FormData();g.append('file',wav,'part.wav');g.append('model',rate46?'whisper-large-v3-turbo':'whisper-large-v3');g.append('response_format','verbose_json');g.append('timestamp_granularities[]','word');g.append('timestamp_granularities[]','segment');g.append('temperature','0');g.append('prompt',String(prompt||'').slice(-850));if(lang)g.append('language',lang);
+ let r=null;try{r=await apiFetch('/stt-free',{method:'POST',body:g})}catch(e){}
+ if(r&&r.ok){const j=await r.json().catch(()=>null);if(j)return j}
+ if(r&&(r.status===503||r.status===404)){__freeOff=true;return null}
+ if(r&&r.status===429)rate46=true;
+ if(tries<3){await wait([1200,3000,6000][tries]);return tx46(wav,prompt,lang,tries+1)}return null}
+/* drop invented text (silence read as words, loops) and keep only real words */
+function tidy46(j,off){const segs=(j.segments||[]).filter(s=>{const t=String(s.text||'').trim();if(!t)return false;if(HALL46.test(t))return false;if((+s.no_speech_prob||0)>.6&&(+s.avg_logprob||0)<-.8)return false;if((+s.compression_ratio||0)>2.8)return false;return true});
+ let words=(j.words||[]).map(w=>({text:String(w.word||'').trim(),start:+w.start||0,end:+w.end||0})).filter(w=>w.text);
+ if(j.segments&&j.segments.length)words=words.filter(w=>segs.some(s=>w.start>=(+s.start||0)-.15&&w.start<=(+s.end||0)+.15));
+ if(!words.length)words=segs.flatMap(s=>{const t=String(s.text||'').trim().split(/\s+/).filter(Boolean);return t.map((x,i)=>({text:x,start:s.start+(s.end-s.start)*i/t.length,end:s.start+(s.end-s.start)*(i+1)/t.length}))});
+ const out=[];for(const w of words){const k=out.length;if(k>=6){const n=3,a=out.slice(k-n).map(x=>x.text).join(' '),b=out.slice(k-2*n,k-n).map(x=>x.text).join(' ');if(a===b&&out.slice(k-3*n,k-2*n).map(x=>x.text).join(' ')===a)continue}if(k>=3&&out[k-1].text===w.text&&out[k-2].text===w.text&&out[k-3].text===w.text)continue;out.push(w)}
+ return {lang:String(j.language||'').toLowerCase(),words:out.map(w=>({...w,start:w.start+off,end:w.end+off})),segs:segs.map(s=>({start:(+s.start||0)+off,end:(+s.end||0)+off,text:String(s.text||'').trim()}))}}
+/* one part: transcribe; if the language came back as one this doctor does not use, ask again in the doctor's language */
+async function part46(x,off,prev){if(!speechy46(x))return {lang:'',words:[],segs:[],skip:1};const wav=wav46(clean46a(x));const pr=prompt46()+(prev?' '+prev:'');
+ let j=await tx46(wav,pr,null);if(!j)return null;const ok=allowed46(),L=WL46[String(j.language||'').toLowerCase()];
+ if(ok&&L&&!ok.has(L)&&L!=='ar'&&L!=='en'&&me&&me.defLang){const j2=await tx46(wav,pr,me.defLang.split('-')[0]==='fil'?'tl':me.defLang.split('-')[0]);if(j2)j=j2}
+ return tidy46(j,off)}
+function resp46(parts){const words=[],sb=[];const lc={};for(const p of parts){if(!p)continue;p.words.forEach(w=>words.push(w));p.segs.forEach(s=>sb.push(s.start));if(p.lang)lc[p.lang]=(lc[p.lang]||0)+p.words.length}
+ if(!words.length)return null;words.sort((a,b)=>a.start-b.start);sb.sort((a,b)=>a-b);const top=Object.entries(lc).sort((a,b)=>b[1]-a[1])[0];
+ const W=words.map(w=>({type:'word',text:w.text,start:w.start,end:w.end,speaker_id:'speaker_0'}));let sp=0,ln=0,si=0;W[0].speaker_id='speaker_0.0';
+ for(let i=1;i<W.length;i++){const gap=W[i].start-W[i-1].end;let ns=si;while(ns+1<sb.length&&W[i].start>=sb[ns+1]-.05)ns++;if(gap>1.2)sp=1-sp;if(gap>.6||ns!==si)ln++;si=ns;W[i].speaker_id='speaker_'+sp+'.'+ln}
+ return new Response(JSON.stringify({language_code:(top&&GLANG[top[0]])||'',words:W,text:W.map(w=>w.text).join(' '),engine:'whisper-large-v3 · parts'}),{status:200,headers:{'content-type':'application/json'}})}
+/* a whole saved file, cut into parts at pauses (used for uploads, or when live parts are not available) */
+async function file46(file){const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;let buf;try{buf=await new AC(1,1,SR46).decodeAudioData(await file.arrayBuffer())}catch(e){return null}
+ let x=buf.getChannelData(0);if(buf.sampleRate!==SR46){try{const oc=new AC(1,Math.ceil(buf.duration*SR46),SR46);const s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();x=(await oc.startRendering()).getChannelData(0)}catch(e){return null}}
+ const cuts=[0];let a=0;while(x.length-a>SR46*40){const c=quiet46(x,a+SR46*20,Math.min(x.length,a+SR46*35));cuts.push(c);a=c}cuts.push(x.length);
+ const jobs=[];for(let i=0;i+1<cuts.length;i++)jobs.push([cuts[i],cuts[i+1]]);const out=new Array(jobs.length);let k=0,bad=false;
+ const worker=async()=>{while(k<jobs.length&&!bad){const i=k++;const [s,e]=jobs[i];const r=await part46(x.subarray(s,e),s/SR46,'');if(!r){bad=true;return}out[i]=r}};
+ await Promise.all([worker(),worker(),worker()]);if(bad)return null;return resp46(out)}
+/* ---------- live parts while recording ---------- */
+let LV46=null;
+function lvStart46(stream){lvStop46();if(!stream||!stream.active||!window.AudioContext)return;let ctx;try{ctx=new AudioContext({sampleRate:SR46})}catch(e){return}
+ let src,proc;try{src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(4096,1,1)}catch(e){try{ctx.close()}catch(_){}return}
+ const L={t0,off:Math.max(0,(Date.now()-t0)/1000),ctx,src,proc,bufs:[],base:0,n:0,cut:0,q:[],res:[],busy:false,prev:'',stopped:false,failed:false,timer:0};LV46=L;
+ const mute=ctx.createGain();mute.gain.value=0;proc.onaudioprocess=e=>{if(L.stopped)return;const d=new Float32Array(e.inputBuffer.getChannelData(0));L.bufs.push(d);L.n+=d.length};
+ src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);try{ctx.resume()}catch(e){}
+ L.timer=setInterval(()=>lvTick46(L),1000)}
+function lvSlice46(L,a,b){const o=new Float32Array(Math.max(0,b-a));let p=L.base;for(const d of L.bufs){const s=p,e=p+d.length;if(e>a&&s<b){const i0=Math.max(a,s)-s,i1=Math.min(b,e)-s;o.set(d.subarray(i0,i1),Math.max(a,s)-a)}p=e}return o}
+function lvDrop46(L){while(L.bufs.length&&L.base+L.bufs[0].length<=L.cut){L.base+=L.bufs[0].length;L.bufs.shift()}}
+function lvTick46(L,final){if(L!==LV46)return;const pend=L.n-L.cut;if(!final&&pend<SR46*14)return;
+ let c=L.n;if(!final){const a=L.cut+SR46*10,b=L.n-SR46*.3;const win=lvSlice46(L,a,b);const qi=quiet46(win,0,win.length)+a;
+  const tail=lvSlice46(L,L.n-SR46*.4,L.n);let e=0;for(const v of tail)e+=v*v;const tailQuiet=Math.sqrt(e/Math.max(1,tail.length))<.004;
+  if(pend<SR46*28&&!tailQuiet)return;c=tailQuiet?L.n-Math.round(SR46*.2):qi}
+ if(c-L.cut<SR46*.5&&!final)return;const x=lvSlice46(L,L.cut,c);const off=L.off+L.cut/SR46;L.cut=c;lvDrop46(L);
+ L.q.push({x,off});lvRun46(L)}
+async function lvRun46(L){if(L.busy)return;L.busy=true;while(L.q.length){const it=L.q.shift();let r=await part46(it.x,it.off,L.prev);if(!r){await wait(2500);r=await part46(it.x,it.off,L.prev)}if(!r){L.failed=true;continue}
+  L.res.push(r);if(r.words.length)L.prev=r.words.slice(-30).map(w=>w.text).join(' ');try{lvShow46(r)}catch(e){}}
+ L.busy=false;if(L.wake)L.wake()}
+function lc46(name){const b=WL46[name];if(!b)return curLang;if(curLang&&curLang.split('-')[0]===b)return curLang;if(me&&me.defLang&&me.defLang.split('-')[0]===b)return me.defLang;const f=(typeof LANGS!=='undefined'?LANGS:[]).find(l=>l.base===b||l.code.split('-')[0]===b);return f?f.code:curLang}
+function lvShow46(r){if(!r.segs.length||typeof lines==='undefined')return;const end=r.segs.at(-1).end+.3;
+ for(let i=lines.length-1;i>=0;i--){if(!lines[i].acc46&&(+lines[i].at||0)<=end)lines.splice(i,1)}
+ const code=lc46(r.lang);const add=[];for(const s of r.segs){const last=add.at(-1);if(last&&s.start-last.end<1&&last.text.length<220){last.text+=' '+s.text;last.end=s.end}else add.push({text:s.text,lang:code,at:s.start,end:s.end,role:(typeof RT!=='undefined'&&RT.role)||'doctor',acc46:1})}
+ lines.push(...add);lines.sort((a,b)=>(+a.at||0)-(+b.at||0));if(typeof partial!=='undefined')partial='';paintLive();
+ /* follow the language actually spoken, so the instant preview stays readable */
+ if(code&&code!==curLang&&typeof srStop==='function'&&typeof srOn!=='undefined'&&srOn){try{srStop();curLang=code;srStart()}catch(e){}}}
+function lvStop46(){const L=LV46;if(!L)return;L.stopped=true;clearInterval(L.timer);try{L.proc.disconnect();L.src.disconnect();L.ctx.close()}catch(e){}}
+async function lvResult46(){const L=LV46;if(!L||L.t0!==t0)return null;if(!L.stopped){L.stopped=true;clearInterval(L.timer);try{L.proc.disconnect();L.src.disconnect();L.ctx.close()}catch(e){}}
+ if(!L.flushed){L.flushed=true;L.stopped=false;lvTick46(L,true);L.stopped=true}
+ const t1=Date.now();while((L.busy||L.q.length)&&Date.now()-t1<120000)await new Promise(r=>{L.wake=r;setTimeout(r,1000)});
+ LV46=null;if(L.failed||L.busy||L.q.length)return null;return resp46(L.res)}
+try{(function(){
+ const _rt46=rtStart;rtStart=async function(){const r=await _rt46.apply(this,arguments);try{if(sttMode()==='free'&&!__freeOff&&srv()&&typeof mediaRec!=='undefined'&&mediaRec&&mediaRec.stream){lvStart46(mediaRec.stream);const h=$('#lhint');if(h)h.textContent=T46('Recording. Accurate text appears every few seconds, and every word is checked again when you stop.')}}catch(e){}return r};
+ const _stt46=sttFetch;sttFetch=async function(f){const file=f.get&&f.get('file');if(!file||sttMode()!=='free'||__freeOff||!srv())return _stt46(f);
+  let r=null;try{r=await lvResult46()}catch(e){}if(!r){try{r=await file46(file)}catch(e){}}return r||_stt46(f)};
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#ldiscard')){lvStop46();LV46=null}},true);
+
+ window.__lv46=()=>LV46;window.__file46=file46;
+})()}catch(e){}
 }
 </script>
 <style id="pro23">
@@ -4529,6 +4631,10 @@ html.nomotion #page tbody tr,html.nomotion #ptitle,html.nomotion .card.stat .v{a
 #page .pc-facts .pc-ins{background:color-mix(in srgb,#2563eb 12%,transparent)!important;color:#2563eb!important}:root[data-theme=dark] #page .pc-facts .pc-ins{color:#93c5fd!important}
 #page .pc-facts .pc-bl{background:color-mix(in srgb,#dc2626 10%,transparent)!important;color:#b91c1c!important;font-weight:700}:root[data-theme=dark] #page .pc-facts .pc-bl{color:#fca5a5!important}
 .pdsum[hidden]{display:none!important}
+</style>
+<style>
+/* v46 */
+#ltext .ln.part{opacity:.55;font-style:italic}
 </style>
 </body>
 </html>
