@@ -39,6 +39,19 @@ async function readSession(env, req) {
   return data.exp > Date.now() ? data : null;
 }
 
+
+// Short-lived counters (per Cloudflare location) so a code cannot be guessed and an inbox cannot be flooded.
+async function bump(key, ttl) {
+  const c = caches.default, req = new Request('https://rcgo-limits.internal/' + encodeURIComponent(key));
+  const hit = await c.match(req); const n = (hit ? +(await hit.text()) || 0 : 0) + 1;
+  await c.put(req, new Response(String(n), { headers: { 'cache-control': 'max-age=' + ttl } }));
+  return n;
+}
+async function peek(key) {
+  const hit = await caches.default.match(new Request('https://rcgo-limits.internal/' + encodeURIComponent(key)));
+  return hit ? +(await hit.text()) || 0 : 0;
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('origin') || '';
@@ -63,6 +76,7 @@ export default {
     if (path === '/email-code') {
       const { email, purpose } = await req.json().catch(() => ({}));
       if (!/^\S+@\S+\.\S+$/.test(email || '')) return json({ error: 'Enter a valid email' }, 400, origin);
+      if ((await bump('send|' + String(email).toLowerCase(), 900)) > 5) return json({ error: 'Too many codes sent. Wait 15 minutes and try again.' }, 429, origin);
       const viaEmailJS = !!(env.EMAILJS_SERVICE && env.EMAILJS_TEMPLATE && env.EMAILJS_PUBLIC);
       if (!viaEmailJS && (!env.BREVO_KEY || !env.MAIL_FROM)) return json({ error: 'email_not_configured' }, 503, origin);
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
@@ -90,8 +104,9 @@ export default {
       const [exp, sig] = String(token || '').split('.');
       if (!exp || !sig || +exp < Date.now()) return json({ ok: false, error: 'This code has expired' }, 400, origin);
       const secret = env.SESSION_SECRET || ((env.ELEVENLABS_KEY || '') + '|rcgo|' + (env.ANTHROPIC_KEY || ''));
+      if ((await peek('try|' + sig)) >= 5) return json({ ok: false, error: 'Too many tries. This code has expired, send a new one.' }, 429, origin);
       const ok = sig === (await hmac(secret, String(email || '').toLowerCase() + '|' + String(code || '') + '|' + exp + '|' + (purpose || 'signup')));
-      if (!ok) return json({ ok }, 400, origin);
+      if (!ok) { await bump('try|' + sig, 900); return json({ ok }, 400, origin); }
       // A confirmed email (new account or sign-in on a device) gets a 30-day session for transcription and the health record.
       if (purpose === 'signup' || purpose === 'signin') {
         const allow = (env.ALLOWED_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
