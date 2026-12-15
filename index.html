@@ -2417,7 +2417,7 @@ const LOGO_FULL='data:image/webp;base64,UklGRiqaAABXRUJQVlA4WAoAAAAQAAAAuwIA0wAA
  /* Google account dialogs: logo mark instead of the generic pulse icon */
  new MutationObserver(()=>{document.querySelectorAll('.gl i:not(.gmk)').forEach(i=>{i.classList.add('gmk');i.innerHTML=`<img src="${LOGO_MARK}" alt="">`})}).observe(document.body,{childList:true,subtree:true});
  /* short logo intro when the app opens */
- if(!sessionStorage.getItem('rcgo.splash')){sessionStorage.setItem('rcgo.splash','1');const sp=document.createElement('div');sp.id='splash';sp.setAttribute('data-noi18n','');sp.innerHTML=`<div class="spw"><span class="spl"><img src="${LOGO_LIGHT}" alt="RCGO"><span class="spsh" style="--lgm:url(${LOGO_LIGHT})"></span></span><small>Clinical scribe · Revenue cycle</small></div><i></i>`;document.body.appendChild(sp);setTimeout(()=>sp.classList.add('out'),2000);setTimeout(()=>sp.remove(),2800)}
+ if(!sessionStorage.getItem('rcgo.splash')){sessionStorage.setItem('rcgo.splash','1');const sp=document.createElement('div');sp.id='splash';sp.setAttribute('data-noi18n','');sp.innerHTML=`<div class="spw"><span class="spl"><img src="${LOGO_LIGHT}" alt="RCGO"><span class="spsh" style="--lgm:url(${LOGO_LIGHT})"></span></span><small>Clinical scribe · Revenue cycle</small></div><i></i>`;document.body.appendChild(sp);{const q51=!!localStorage.getItem('rcgo.keep');setTimeout(()=>sp.classList.add('out'),q51?650:2000);setTimeout(()=>sp.remove(),q51?1200:2800)}}
  /* letterhead on letters */
  new MutationObserver(()=>{document.querySelectorAll('.lh:not(.lm)').forEach(l=>{l.classList.add('lm');const im=document.createElement('img');im.className='lhlogo';im.src=LOGO_FULL;im.alt='RCGO';l.insertBefore(im,l.firstChild)})}).observe(document.body,{childList:true,subtree:true});
 })();
@@ -2673,7 +2673,7 @@ function chooser(host,opt){opt=opt||{};let sel=opt.preselect||curChoice();const 
  lc.addEventListener('keydown',e=>{if(!/Arrow/.test(e.key)||e.target.closest('.lcq'))return;const bs=[...lc.querySelectorAll('.lco:not([hidden])')];if(!bs.length)return;let i=bs.findIndex(b=>b.dataset.id===sel);i=(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;sel=bs[i].dataset.id;bs[i].focus();paint();e.preventDefault()});
  paint();return {repaint:()=>{if(opt.needChange)sel=curChoice();paint()}}}
 /* gate before sign-in */
-function gate(){try{if(sessionStorage.getItem('rcgo.gated'))return;const k50=JSON.parse(localStorage.getItem('rcgo.keep')||'null');if(k50&&k50.exp>Date.now()&&localStorage.getItem('rcgo.remember')!=='0'&&localStorage.getItem('rcgo.uichoice'))return}catch(e){}const A=document.getElementById('auth'),P=document.getElementById('app'),W=document.getElementById('welcome');if(W&&!W.hidden)return;const auth=A&&!A.hidden?A:(P&&!P.hidden?P:null);if(!auth)return;if(document.getElementById('langgate'))return;
+function gate(){try{if(sessionStorage.getItem('rcgo.gated'))return;const k50=JSON.parse(localStorage.getItem('rcgo.keep')||'null');if(k50&&k50.email&&localStorage.getItem('rcgo.uichoice'))return}catch(e){}const A=document.getElementById('auth'),P=document.getElementById('app'),W=document.getElementById('welcome');if(W&&!W.hidden)return;const auth=A&&!A.hidden?A:(P&&!P.hidden?P:null);if(!auth)return;if(document.getElementById('langgate'))return;
  const g=document.createElement('section');g.id='langgate';g.setAttribute('aria-label','Choose your language');
  g.innerHTML=`<div class="lgbg" aria-hidden="true"><i></i><i></i><i></i></div><div class="lgcard"><div class="lglogo"><img class="lgc" src="${LOGO_FULL}" alt="RCGO"><img class="lgw" src="${LOGO_LIGHT}" alt="" aria-hidden="true"></div><div class="lgglobe" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5"/></svg></div><h1 class="lgt">Choose your language</h1><p class="lgsub" dir="auto" aria-hidden="true"><span>اختر لغتك</span></p><div class="lghost"></div></div>`;
  g.setAttribute('data-noi18n','');document.body.appendChild(g);auth.setAttribute('aria-hidden','true');
@@ -3630,20 +3630,14 @@ function enhSet47(){const mc=document.getElementById('sttcard')||document.getEle
  const paint=()=>{const p=pk47();c.innerHTML=`<h4>${esc(T47('Fingerprint and face sign-in'))}</h4><p class="muted small" style="margin:0 0 12px">${esc(T47('Sign in on this device with your fingerprint, face or device PIN. Your fingerprint never leaves the device.'))}</p>${p?`<button class="btn ghost sm" data-pk47="off">${esc(T47('Turn off on this device'))}</button>`:`<button class="btn sm" data-pk47="on">${esc(T47('Turn on'))}</button>`}`};paint();
  c.addEventListener('click',async e=>{const b=e.target.closest('[data-pk47]');if(!b)return;if(b.dataset.pk47==='off'){localStorage.removeItem(PK47);paint();return}b.disabled=true;const ok=await makePk47();paint();try{toast(T47(ok?'Fingerprint and face sign-in is on for this device.':'Could not turn it on on this device.'))}catch(_){}});
  mc.after(c);try{uiApply(c)}catch(e){}}
-/* v50: fingerprint sign-in removed; "Remember me" keeps you signed in on this device for 30 days */
-const RK50='rcgo.keep',RP50='rcgo.remember',KEEPD50=30;
-const remOn50=()=>localStorage.getItem(RP50)!=='0';
-function keep50(){try{if(remOn50()&&me&&me.email)localStorage.setItem(RK50,JSON.stringify({email:me.email,exp:Date.now()+KEEPD50*864e5}));else localStorage.removeItem(RK50)}catch(e){}}
-function enhRem50(){document.querySelectorAll('#auth .pane').forEach(pn=>{if(pn.querySelector('.rem50'))return;const btn=pn.querySelector('form .btn:not(.gbtn)')||null;const f=pn.querySelector('form');if(!f||!btn)return;
- const l=document.createElement('label');l.className='rem50';l.innerHTML=`<input type="checkbox" ${remOn50()?'checked':''}><span class="rbox" aria-hidden="true"></span><span>${esc(T47('Remember me'))}</span><small>${esc(T47('Stay signed in on this device for 30 days'))}</small>`;
- l.querySelector('input').addEventListener('change',e=>{localStorage.setItem(RP50,e.target.checked?'1':'0');document.querySelectorAll('.rem50 input').forEach(i=>i.checked=e.target.checked)});
- const err=f.querySelector('.err');(err||btn).before(l);try{uiApply(l)}catch(e){}});
- document.querySelectorAll('.in47,#pkcard,.pk47').forEach(x=>x.remove())}
+/* v51: like any app, an account stays signed in on this device until the user presses Sign out. */
+const RK50='rcgo.keep';
+function keep50(){try{if(me&&me.email){localStorage.setItem(RK50,JSON.stringify({email:me.email,at:Date.now()}));try{put('me',me).catch(()=>{})}catch(e){}}}catch(e){}}
+function enhRem50(){document.querySelectorAll('.rem50,.in47,#pkcard,.pk47').forEach(x=>x.remove())}
 try{(function(){let k=null;try{k=JSON.parse(localStorage.getItem(RK50)||'null')}catch(e){}
- if(k&&k.exp>Date.now()&&remOn50()){try{sessionStorage.setItem('rcgo.in','1');if(localStorage.getItem('rcgo.uichoice'))sessionStorage.setItem('rcgo.gated','1')}catch(e){}
-  setTimeout(()=>{try{if(typeof me!=='undefined'&&me&&me.email&&me.email.toLowerCase()!==String(k.email).toLowerCase())localStorage.removeItem(RK50)}catch(e){}},3000)}
- else if(k)localStorage.removeItem(RK50);
- /* signing out (button or automatic) forgets this device */
+ try{localStorage.removeItem('rcgo.remember');localStorage.removeItem('rcgo.pk');localStorage.removeItem('rcgo.pkno')}catch(e){}
+ if(k&&k.email){try{sessionStorage.setItem('rcgo.in','1');if(localStorage.getItem('rcgo.uichoice'))sessionStorage.setItem('rcgo.gated','1')}catch(e){}}
+ /* signing out (the button, or automatic sign-out if the user turned it on) forgets this device */
  const _rm50=Storage.prototype.removeItem;Storage.prototype.removeItem=function(k){if(this===window.sessionStorage&&k==='rcgo.in')try{_rm50.call(localStorage,RK50)}catch(e){}return _rm50.apply(this,arguments)}})()}catch(e){}
 try{(function(){const run=()=>{try{enhOtp47();enhRem50()}catch(e){}};new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
  const _enter47=enter;enter=function(isNew){const r=_enter47.apply(this,arguments);keep50();return r};window.__pk47={make:makePk47,use:usePk47,get:pk47,signIn:signInAs47}})()}catch(e){}

@@ -9,8 +9,8 @@
 
 const GOOGLE_CLIENT_ID = '924668638228-s15jn53pu9onq5chsjqpfb4jpinnek49.apps.googleusercontent.com';
 const ORIGINS = ['https://claudeproject917-ux.github.io', 'http://localhost:8080', 'http://localhost'];
-const SESSION_HOURS = 12;
-const EMAIL_SESSION_HOURS = 24 * 30;
+const SESSION_HOURS = 24 * 365;
+const EMAIL_SESSION_HOURS = 24 * 365;
 
 const cors = (origin) => ({
   'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
